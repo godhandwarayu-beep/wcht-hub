@@ -8,6 +8,9 @@
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -638,9 +641,15 @@ function init(){
   reload();
 }
 function reload(){
-  loading(true,'กำลังโหลดข้อมูล...');
+  // แสดงข้อมูลที่จำไว้ในเครื่องทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์
+  let shown=false;
+  if(!reload._done){reload._done=true;
+    try{const c=JSON.parse(store('hubData')||'null');if(c&&c.files){DB=c;renderAll();shown=true}}catch(e){}}
+  if(!shown&&!reload._quiet)loading(true,'กำลังโหลดข้อมูล...');
+  reload._quiet=true;
   api('getInitialData',token).then(d=>{
     DB=d;
+    try{d.locked?store('hubData',null):store('hubData',JSON.stringify({files:d.files,announcements:d.announcements,calendar:d.calendar,settings:d.settings}))}catch(e){}
     if(token&&!d.user){setSession(null,null)} // เซสชันหมดอายุ
     document.body.classList.toggle('locked',!!d.locked);
     renderAll();loading(false);
@@ -735,7 +744,7 @@ function doChangePass(){
 function doSaveSettings(){
   api('saveSettings',token,{requireLogin:$('setReqLogin').checked}).then(()=>{DB.settings.requireLogin=$('setReqLogin').checked;toast('บันทึกการตั้งค่าแล้ว')}).catch(handleErr);
 }
-function doLogout(){api('logout',token).catch(()=>{});setSession(null,null);closeAll();toast('ออกจากระบบแล้ว');go('home');reload()}
+function doLogout(){api('logout',token).catch(()=>{});setSession(null,null);store('hubData',null);closeAll();toast('ออกจากระบบแล้ว');go('home');reload()}
 function handleErr(e){loading(false);const m=errMsg(e);toast(m);if(m.includes('หมดเวลา')){setSession(null,null);reload()}}
 
 /* ================= ผู้ใช้งาน (ผู้ดูแล) ================= */

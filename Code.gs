@@ -115,17 +115,44 @@ function setup() {
   }
   if (props.getProperty('REQUIRE_LOGIN') === null) props.setProperty('REQUIRE_LOGIN', 'false');
 
+  bustCache_('files');
   Logger.log('ติดตั้ง/อัปเกรดเรียบร้อย');
   Logger.log('Sheet: ' + ss.getUrl());
   Logger.log('Folder: ' + folder.getUrl());
 }
 
 /* ================= Helpers ================= */
+let SS_ = null;
 function getSS_() {
+  if (SS_) return SS_;
   const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   if (!id) { setup(); return getSS_(); }
-  return SpreadsheetApp.openById(id);
+  SS_ = SpreadsheetApp.openById(id);
+  return SS_;
 }
+
+/* ---------- แคชข้อมูลสาธารณะ (เอกสาร/กำหนดการ/ปฏิทิน) เพื่อให้โหลดเร็ว ---------- */
+const CACHE_KEYS = ['files', 'announcements', 'calendar'];
+const CACHE_TTL = 21600; // 6 ชม. (ล้างทันทีเมื่อมีการเปลี่ยนแปลงข้อมูล)
+function getPublicData_() {
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get('pd_n') || 0);
+  if (n > 0) {
+    const keys = []; for (let i = 0; i < n; i++) keys.push('pd_' + i);
+    const got = c.getAll(keys);
+    if (keys.every(function (k) { return got[k] !== undefined && got[k] !== null; })) {
+      try { return JSON.parse(keys.map(function (k) { return got[k]; }).join('')); } catch (e) { }
+    }
+  }
+  const data = {}; CACHE_KEYS.forEach(function (k) { data[k] = readAll_(k); });
+  try {
+    const str = JSON.stringify(data), size = 25000, parts = {}; let i = 0;
+    for (let p = 0; p < str.length; p += size) parts['pd_' + (i++)] = str.slice(p, p + size);
+    if (i <= 200) { c.putAll(parts, CACHE_TTL); c.put('pd_n', String(i), CACHE_TTL); }
+  } catch (e) { }
+  return data;
+}
+function bustCache_(key) { if (CACHE_KEYS.indexOf(key) >= 0) CacheService.getScriptCache().remove('pd_n'); }
 function getSheet_(key) { return getSS_().getSheetByName(SHEET_NAMES[key]); }
 function getFolder_() {
   const id = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
@@ -191,6 +218,7 @@ function saveRecord_(key, obj) {
       const vals = head.map(function (h, i) { return obj[h] === undefined ? cell_(old[i]) : String(obj[h]); });
       sh.getRange(row, 1, 1, head.length).setValues([vals]);
     }
+    bustCache_(key);
     return obj;
   } finally { lock.releaseLock(); }
 }
@@ -201,6 +229,7 @@ function deleteRecord_(key, id) {
   try {
     const row = findRow_(sh, id);
     if (row > 0) sh.deleteRow(row);
+    bustCache_(key);
     return true;
   } finally { lock.releaseLock(); }
 }
@@ -441,9 +470,10 @@ function getInitialData(token) {
   if (settings.requireLogin && !u) {
     return { appName: APP_NAME, settings: settings, user: null, locked: true, files: [], announcements: [], calendar: [] };
   }
+  const d = getPublicData_();
   return {
     appName: APP_NAME, settings: settings, user: u, locked: false,
-    files: readAll_('files'), announcements: readAll_('announcements'), calendar: readAll_('calendar')
+    files: d.files, announcements: d.announcements, calendar: d.calendar
   };
 }
 // บันทึกเมื่อมีการเปิด/ดาวน์โหลดไฟล์
@@ -580,5 +610,6 @@ function rebuildStudySchedule() {
       n++;
     });
   });
+  bustCache_('calendar');
   Logger.log('สร้างตารางเรียนใหม่ ' + n + ' รายการ');
 }
