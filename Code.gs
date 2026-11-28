@@ -1,6 +1,6 @@
 /**
  * ศูนย์กลางเอกสาร กำหนดการ และปฏิทินการศึกษา (สรภ.)
- * โรงเรียนวัดเชิงท่า — Google Apps Script (API หลังบ้าน)
+ * Google Apps Script (API หลังบ้าน)
  *
  * โครงสร้าง: หน้าเว็บ (index.html) อยู่บน GitHub Pages  ↔  ไฟล์นี้เป็น API
  *            ฐานข้อมูล + ไฟล์ทั้งหมดเก็บในโฟลเดอร์ Drive ROOT_FOLDER_ID
@@ -15,7 +15,7 @@
  *   ทำให้ใช้งานได้ > จัดการการทำให้ใช้งานได้ > แก้ไข > เวอร์ชันใหม่
  */
 
-const APP_NAME = 'ศูนย์กลางเอกสารและปฏิทิน โรงเรียนวัดเชิงท่า';
+const APP_NAME = 'ศูนย์กลางเอกสารและปฏิทิน';
 const TZ = 'Asia/Bangkok';
 const ROOT_FOLDER_ID = '1aflu82b2Sk3fP7aYwD_uQ7bqfThMUq1h';
 const SESSION_SECONDS = 21600; // 6 ชั่วโมง
@@ -264,7 +264,7 @@ function sendOtp_(u, purpose) {
     '<div style="padding:20px;color:#1e293b">เรียน ' + u.fullName + '<br><br>' + title + ' ของคุณคือ' +
     '<div style="font-size:34px;letter-spacing:8px;font-weight:bold;color:#1d4ed8;text-align:center;margin:18px 0">' + code + '</div>' +
     'รหัสนี้ใช้ได้ภายใน ' + OTP_MINUTES + ' นาที<br><span style="color:#64748b;font-size:13px">หากคุณไม่ได้ทำรายการนี้ โปรดเพิกเฉยต่ออีเมลฉบับนี้</span></div></div>';
-  MailApp.sendEmail({ to: u.email, subject: '[' + code + '] ' + title + ' - ศูนย์กลางเอกสาร', htmlBody: html, name: 'ศูนย์กลางเอกสาร โรงเรียนวัดเชิงท่า' });
+  MailApp.sendEmail({ to: u.email, subject: '[' + code + '] ' + title + ' - ศูนย์กลางเอกสาร', htmlBody: html, name: 'ศูนย์กลางเอกสารและปฏิทิน' });
 }
 function checkOtp_(email, purpose, code) {
   const cache = CacheService.getScriptCache();

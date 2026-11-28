@@ -131,7 +131,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
   <div class="top">
     <img class="logo" src="logo.png" alt="ตราโปรแกรม">
     <div class="grow">
-      <h1 id="appName">ศูนย์กลางเอกสารและปฏิทิน โรงเรียนวัดเชิงท่า</h1>
+      <h1 id="appName">ศูนย์กลางเอกสารและปฏิทิน</h1>
       <div class="sub" id="subLine"></div>
     </div>
     <button class="adminbtn" id="userBtn" onclick="onUserBtn()">🔑 เข้าสู่ระบบ / ลงทะเบียน</button>
@@ -285,7 +285,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
     <div><label>ชื่อ *</label><input id="rgFirst"></div>
     <div><label>นามสกุล *</label><input id="rgLast"></div>
   </div>
-  <label>โรงเรียน *</label><input id="rgSchool" placeholder="เช่น โรงเรียนวัดเชิงท่า">
+  <label>โรงเรียน *</label><input id="rgSchool" placeholder="ชื่อโรงเรียน / หน่วยงาน">
   <div class="row2">
     <div><label>เบอร์โทร *</label><input id="rgPhone" type="tel" placeholder="08x-xxx-xxxx"></div>
     <div><label>ไอดีไลน์</label><input id="rgLine"></div>
@@ -534,7 +534,7 @@ function init(){
 function reload(){
   loading(true,'กำลังโหลดข้อมูล...');
   api('getInitialData',token).then(d=>{
-    DB=d;if(d.appName)$('appName').textContent=d.appName;
+    DB=d;
     if(token&&!d.user){setSession(null,null)} // เซสชันหมดอายุ
     document.body.classList.toggle('locked',!!d.locked);
     renderAll();loading(false);
