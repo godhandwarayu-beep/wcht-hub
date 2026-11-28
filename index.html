@@ -47,8 +47,26 @@ section{display:none} section.show{display:block}
 .btn.ghost{background:var(--pri-soft);color:var(--pri)}
 .btn.red{background:#fee2e2;color:var(--bad)}
 .btn.sm{padding:5px 10px;font-size:13px}
-.admin-only{display:none!important} body.admin .admin-only{display:inline-flex!important}
-body.admin .admin-only.blk{display:block!important}
+.admin-only,.auth-only{display:none!important}
+body.auth .auth-only{display:inline-flex!important} body.admin .admin-only{display:inline-flex!important}
+body.admin .admin-only.blk,body.auth .auth-only.blk{display:block!important}
+body.locked nav,body.locked main section{display:none!important}
+.lockbox{display:none;max-width:460px;margin:40px auto;text-align:center}
+body.locked .lockbox{display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th{background:#eef2ff;color:var(--pri);font-family:'Prompt';font-weight:500;text-align:left;padding:9px 10px;position:sticky;top:0}
+.tbl td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+.tbl tr:hover td{background:#f8fafc}
+.tblwrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;font-family:'Prompt'}
+.st-active{background:#dcfce7;color:#166534}.st-pending{background:#fef3c7;color:#92400e}.st-disabled{background:#fee2e2;color:#991b1b}
+.rl-admin{background:#ede9fe;color:#5b21b6}.rl-teacher{background:#e0f2fe;color:#075985}
+.tabcount{background:#dc2626;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px}
+.switch{display:flex;gap:10px;align-items:center;color:var(--ink);margin:12px 0}
+.switch input{width:auto;transform:scale(1.3)}
+.linkbtn{background:none;border:0;color:var(--pri);cursor:pointer;font:inherit;text-decoration:underline;padding:0}
+.note{background:#f1f5f9;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted);margin-top:10px}
+
 input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
 textarea{min-height:80px;resize:vertical}
 label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
@@ -104,13 +122,11 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 .loading.show{display:grid}
 .spin{width:38px;height:38px;border:4px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 8px}
 @keyframes s{to{transform:rotate(360deg)}}
-.demo{background:#fef3c7;color:#92400e;text-align:center;font-size:13.5px;padding:6px}
 .progress{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px;display:none}
 .progress div{height:100%;width:0;background:var(--pri2);transition:width .2s}
 </style>
 </head>
 <body>
-<div id="demoBar" class="demo" style="display:none">โหมดตัวอย่าง (ยังไม่ได้เชื่อมกับ Google Apps Script) — รหัสผู้ดูแลทดลอง: admin1234</div>
 <header>
   <div class="top">
     <img class="logo" src="logo.png" alt="ตราโปรแกรม">
@@ -118,15 +134,27 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
       <h1 id="appName">ศูนย์กลางเอกสารและปฏิทิน โรงเรียนวัดเชิงท่า</h1>
       <div class="sub" id="subLine"></div>
     </div>
-    <button class="adminbtn" id="adminBtn" onclick="toggleAdmin()">🔒 ผู้ดูแลระบบ</button>
+    <button class="adminbtn" id="userBtn" onclick="onUserBtn()">🔑 เข้าสู่ระบบ / ลงทะเบียน</button>
   </div>
   <nav>
     <button class="tab active" data-tab="home">🏠 หน้าหลัก</button>
     <button class="tab" data-tab="docs">📁 คลังเอกสาร</button>
     <button class="tab" data-tab="sched">📢 กำหนดการ / ประกาศ</button>
     <button class="tab" data-tab="cal">📅 ปฏิทินการศึกษา</button>
+    <button class="tab admin-only" data-tab="users">👥 ผู้ใช้งาน</button>
+    <button class="tab admin-only" data-tab="logs">📜 บันทึกการใช้งาน</button>
   </nav>
 </header>
+
+<div class="lockbox card">
+  <img src="logo.png" alt="" style="width:110px">
+  <h2 style="margin:10px 0 6px">กรุณาเข้าสู่ระบบ</h2>
+  <p style="color:var(--muted);margin:0 0 16px">ระบบนี้เปิดให้เฉพาะสมาชิกที่ลงทะเบียนและยืนยันอีเมลแล้ว</p>
+  <div style="display:flex;gap:8px;justify-content:center">
+    <button class="btn" onclick="openLogin()">เข้าสู่ระบบ</button>
+    <button class="btn ghost" onclick="openRegister()">ลงทะเบียนใหม่</button>
+  </div>
+</div>
 
 <main>
   <!-- HOME -->
@@ -153,7 +181,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
   <section id="docs">
     <div class="card">
       <div class="head"><h2>📁 คลังเอกสารแชร์</h2>
-        <button class="btn admin-only" onclick="openUpload()">＋ เพิ่มเอกสาร</button></div>
+        <button class="btn auth-only" onclick="openUpload()">＋ เพิ่มเอกสาร</button></div>
       <div class="toolbar">
         <input id="qDocs" placeholder="🔍 ค้นหาชื่อเอกสาร หรือคำอธิบาย..." oninput="renderDocs()">
         <select id="sortDocs" onchange="renderDocs()">
@@ -169,7 +197,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
   <section id="sched">
     <div class="card">
       <div class="head"><h2>📢 กำหนดการ และประกาศ</h2>
-        <button class="btn admin-only" onclick="openAnn()">＋ เพิ่มกำหนดการ</button></div>
+        <button class="btn auth-only" onclick="openAnn()">＋ เพิ่มกำหนดการ</button></div>
       <div class="toolbar">
         <input id="qAnn" placeholder="🔍 ค้นหากำหนดการ..." oninput="renderSched()">
         <select id="fAnnType" onchange="renderSched()"></select>
@@ -188,7 +216,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
         <button class="btn ghost" onclick="moveMonth(-1)">◀</button>
         <button class="btn ghost sm" onclick="goToday()">วันนี้</button>
         <h2 id="calTitle"></h2>
-        <button class="btn admin-only" onclick="openEvent()">＋ เพิ่มกิจกรรม</button>
+        <button class="btn auth-only" onclick="openEvent()">＋ เพิ่มกิจกรรม</button>
         <button class="btn ghost" onclick="moveMonth(1)">▶</button>
       </div>
       <div class="cal" id="calGrid"></div>
@@ -200,23 +228,154 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
       <div class="list" id="calList"></div>
     </div>
   </section>
+
+  <!-- USERS (admin) -->
+  <section id="users">
+    <div class="card">
+      <div class="head"><h2>👥 ผู้ใช้งานระบบ</h2>
+        <button class="btn ghost sm" onclick="loadUsers()">🔄 รีเฟรช</button></div>
+      <div class="toolbar">
+        <input id="qUsers" placeholder="🔍 ค้นหาชื่อ โรงเรียน อีเมล เบอร์โทร..." oninput="renderUsers()">
+        <select id="fUserSt" onchange="renderUsers()">
+          <option value="">ทุกสถานะ</option><option value="active">ใช้งานได้</option><option value="unverified">ยังไม่ยืนยัน OTP</option><option value="disabled">ระงับ</option>
+        </select>
+      </div>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th>#</th><th>ชื่อ - นามสกุล</th><th>โรงเรียน</th><th>ติดต่อ</th><th>สิทธิ์</th><th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead>
+        <tbody id="userRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- LOGS (admin) -->
+  <section id="logs">
+    <div class="card">
+      <div class="head"><h2>📜 บันทึกการใช้งาน (Log)</h2>
+        <button class="btn ghost sm" onclick="exportLogs()">⬇️ ส่งออก CSV</button>
+        <button class="btn ghost sm" onclick="loadLogs()">🔄 รีเฟรช</button></div>
+      <div class="toolbar">
+        <input id="qLogs" placeholder="🔍 ค้นหาชื่อ อีเมล หรือรายละเอียด..." oninput="renderLogs()">
+        <select id="fLogAct" onchange="renderLogs()"></select>
+        <input type="date" id="fLogDate" onchange="renderLogs()" style="width:auto">
+      </div>
+      <div class="m" id="logCount" style="color:var(--muted);font-size:14px;margin-bottom:8px"></div>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th>วัน-เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>รายละเอียด</th><th>อุปกรณ์</th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table></div>
+    </div>
+  </section>
 </main>
 
-<!-- MODALS -->
+<!-- ===== MODALS ===== -->
 <div class="mask" id="mLogin"><div class="modal">
-  <h3>🔒 เข้าสู่ระบบผู้ดูแล</h3>
-  <label>รหัสผ่าน</label><input type="password" id="pass" onkeydown="if(event.key==='Enter')doLogin()">
-  <div class="mfoot"><button class="btn ghost" onclick="closeM('mLogin')">ยกเลิก</button><button class="btn" onclick="doLogin()">เข้าสู่ระบบ</button></div>
+  <h3>🔑 เข้าสู่ระบบ</h3>
+  <label>อีเมล</label><input type="email" id="liEmail" autocomplete="username">
+  <label>รหัสผ่าน</label><input type="password" id="liPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <div style="text-align:right;margin-top:6px"><button class="linkbtn" onclick="openForgot()">ลืมรหัสผ่าน?</button></div>
+  <div class="mfoot" style="justify-content:space-between">
+    <button class="linkbtn" onclick="openRegister()">ยังไม่มีบัญชี? ลงทะเบียน</button>
+    <span><button class="btn ghost" onclick="closeM('mLogin')">ยกเลิก</button> <button class="btn" onclick="doLogin()">เข้าสู่ระบบ</button></span>
+  </div>
 </div></div>
 
-<div class="mask" id="mAdmin"><div class="modal">
-  <h3>⚙️ เมนูผู้ดูแล</h3>
-  <label>เปลี่ยนรหัสผ่านใหม่</label><input type="password" id="newPass" placeholder="อย่างน้อย 4 ตัวอักษร">
+<div class="mask" id="mRegister"><div class="modal">
+  <h3>📝 ลงทะเบียนผู้ใช้ใหม่</h3>
+  <div class="row2">
+    <div><label>ชื่อ *</label><input id="rgFirst"></div>
+    <div><label>นามสกุล *</label><input id="rgLast"></div>
+  </div>
+  <label>โรงเรียน *</label><input id="rgSchool" placeholder="เช่น โรงเรียนวัดเชิงท่า">
+  <div class="row2">
+    <div><label>เบอร์โทร *</label><input id="rgPhone" type="tel" placeholder="08x-xxx-xxxx"></div>
+    <div><label>ไอดีไลน์</label><input id="rgLine"></div>
+  </div>
+  <label>อีเมล * (ใช้เข้าสู่ระบบ และรับรหัส OTP)</label><input id="rgEmail" type="email" autocomplete="username">
+  <div class="row2">
+    <div><label>รหัสผ่าน * (6 ตัวขึ้นไป)</label><input id="rgPass" type="password" autocomplete="new-password"></div>
+    <div><label>ยืนยันรหัสผ่าน *</label><input id="rgPass2" type="password" autocomplete="new-password"></div>
+  </div>
+  <div class="note">กด "ลงทะเบียน" แล้ว ระบบจะส่งรหัส OTP 6 หลักไปที่อีเมล กรอกรหัสเพื่อยืนยันก่อนจึงจะใช้งานได้</div>
+  <div class="mfoot" style="justify-content:space-between">
+    <button class="linkbtn" onclick="openLogin()">มีบัญชีแล้ว? เข้าสู่ระบบ</button>
+    <span><button class="btn ghost" onclick="closeM('mRegister')">ยกเลิก</button> <button class="btn" onclick="doRegister()">ลงทะเบียน</button></span>
+  </div>
+</div></div>
+
+<div class="mask" id="mOtp"><div class="modal">
+  <h3 id="otpTitle">✉️ ยืนยันรหัส OTP</h3>
+  <div class="m" id="otpMsg" style="color:var(--muted)"></div>
+  <label>รหัส OTP 6 หลัก</label>
+  <input id="otpCode" inputmode="numeric" maxlength="6" style="font-size:26px;letter-spacing:10px;text-align:center" onkeydown="if(event.key==='Enter')doOtp()">
+  <div id="otpNewPassBox" style="display:none">
+    <label>รหัสผ่านใหม่ (6 ตัวขึ้นไป)</label><input id="otpNewPass" type="password" autocomplete="new-password">
+  </div>
+  <div class="note">ไม่ได้รับอีเมล? ตรวจดูในโฟลเดอร์จดหมายขยะ (Spam) หรือ <button class="linkbtn" onclick="doResend()">ส่งรหัสใหม่</button></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mOtp')">ปิด</button><button class="btn" onclick="doOtp()">ยืนยัน</button></div>
+</div></div>
+
+<div class="mask" id="mForgot"><div class="modal">
+  <h3>🔒 ลืมรหัสผ่าน</h3>
+  <label>อีเมลที่ลงทะเบียนไว้</label><input id="fgEmail" type="email">
+  <div class="note">ระบบจะส่งรหัส OTP ไปที่อีเมลนี้เพื่อตั้งรหัสผ่านใหม่</div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mForgot')">ยกเลิก</button><button class="btn" onclick="doForgot()">ส่งรหัส OTP</button></div>
+</div></div>
+
+<div class="mask" id="mAccount"><div class="modal">
+  <h3>👤 บัญชีของฉัน</h3>
+  <div id="accInfo" class="m" style="color:var(--muted)"></div>
+  <div class="row2">
+    <div><label>ชื่อ</label><input id="acFirst"></div>
+    <div><label>นามสกุล</label><input id="acLast"></div>
+  </div>
+  <label>โรงเรียน</label><input id="acSchool">
+  <div class="row2">
+    <div><label>เบอร์โทร</label><input id="acPhone"></div>
+    <div><label>ไอดีไลน์</label><input id="acLine"></div>
+  </div>
+  <div style="text-align:right;margin-top:8px"><button class="btn ghost sm" onclick="doSaveProfile()">บันทึกข้อมูล</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <b style="font-family:Prompt">เปลี่ยนรหัสผ่าน</b>
+  <div class="row2">
+    <div><label>รหัสผ่านเดิม</label><input id="acOld" type="password"></div>
+    <div><label>รหัสผ่านใหม่</label><input id="acNew" type="password"></div>
+  </div>
+  <div style="text-align:right;margin-top:8px"><button class="btn ghost sm" onclick="doChangePass()">เปลี่ยนรหัสผ่าน</button></div>
+  <div class="admin-only blk">
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <b style="font-family:Prompt">⚙️ ตั้งค่าระบบ (ผู้ดูแล)</b>
+    <label class="switch"><input type="checkbox" id="setReqLogin" onchange="doSaveSettings()"> ต้องเข้าสู่ระบบก่อนจึงจะดูข้อมูลได้</label>
+  </div>
   <div class="mfoot">
     <button class="btn red" onclick="doLogout()">ออกจากระบบ</button>
     <span style="flex:1"></span>
-    <button class="btn ghost" onclick="closeM('mAdmin')">ปิด</button>
-    <button class="btn" onclick="doChangePass()">บันทึกรหัส</button>
+    <button class="btn ghost" onclick="closeM('mAccount')">ปิด</button>
+  </div>
+</div></div>
+
+<div class="mask" id="mUser"><div class="modal">
+  <h3>✏️ จัดการผู้ใช้</h3>
+  <input type="hidden" id="euId">
+  <div id="euInfo" class="m" style="color:var(--muted)"></div>
+  <div class="row2">
+    <div><label>ชื่อ</label><input id="euFirst"></div>
+    <div><label>นามสกุล</label><input id="euLast"></div>
+  </div>
+  <label>โรงเรียน</label><input id="euSchool">
+  <div class="row2">
+    <div><label>เบอร์โทร</label><input id="euPhone"></div>
+    <div><label>ไอดีไลน์</label><input id="euLine"></div>
+  </div>
+  <div class="row2">
+    <div><label>สิทธิ์</label><select id="euRole"><option value="teacher">ครู/ผู้ใช้ทั่วไป</option><option value="admin">ผู้ดูแลระบบ</option></select></div>
+    <div><label>สถานะ</label><select id="euStatus"><option value="active">ใช้งานได้</option><option value="unverified">ยังไม่ยืนยัน OTP</option><option value="disabled">ระงับ</option></select></div>
+  </div>
+  <label>ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (เว้นว่างถ้าไม่เปลี่ยน)</label><input id="euPass" type="text">
+  <div class="mfoot">
+    <button class="btn red" onclick="doDeleteUser()">ลบผู้ใช้</button>
+    <span style="flex:1"></span>
+    <button class="btn ghost" onclick="closeM('mUser')">ยกเลิก</button>
+    <button class="btn" onclick="doSaveUser()">บันทึก</button>
   </div>
 </div></div>
 
@@ -250,7 +409,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
     <div><label>ประเภท</label><select id="anType"></select></div>
   </div>
   <label>รายละเอียด</label><textarea id="anDetail"></textarea>
-  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="anPin" style="width:auto"> 📌 ปักหมุดไว้ที่หน้าหลัก</label>
+  <label class="admin-only" style="gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="anPin" style="width:auto"> 📌 ปักหมุดไว้ที่หน้าหลัก</label>
   <div class="mfoot"><button class="btn ghost" onclick="closeM('mAnn')">ยกเลิก</button><button class="btn" onclick="doSaveAnn()">บันทึก</button></div>
 </div></div>
 
@@ -276,6 +435,9 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 <div class="loading" id="loading"><div><div class="spin"></div><span id="loadTxt">กำลังโหลด...</span></div></div>
 
 <script>
+/* ================= ตั้งค่า API ================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxOUe21fU7MJWn2xcj3KdpvWscVh4qqjIwARpvkNvDz9C6SgvkwEnm_E1wZ_41qf2AU1g/exec';
+
 /* ================= ค่าคงที่ ================= */
 const DOC_CATS = ['คำสั่ง/ประกาศ','หนังสือราชการ','แบบฟอร์ม','แผนงาน/โครงการ','รายงาน','หลักสูตร/สื่อการสอน','อื่นๆ'];
 const ANN_TYPES = {'ประชุม':'#2563eb','กิจกรรม':'#16a34a','อบรม/สัมมนา':'#7c3aed','ประกาศ':'#0891b2','ด่วน':'#dc2626'};
@@ -286,22 +448,24 @@ const TH_MS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','ม
 const TH_D = ['อา','จ','อ','พ','พฤ','ศ','ส'];
 const TH_DL = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
 const MAX_MB = 20;
+const ST_TXT = {active:'ใช้งานได้',unverified:'ยังไม่ยืนยัน OTP',disabled:'ระงับ'};
+const ST_CLS = {active:'st-active',unverified:'st-pending',disabled:'st-disabled'};
+const RL_TXT = {admin:'ผู้ดูแล',teacher:'ผู้ใช้ทั่วไป'};
 
-let DB = {files:[],announcements:[],calendar:[]};
-let token = sessionStorageGet('hubToken');
+let DB = {files:[],announcements:[],calendar:[],settings:{}};
+let USERS = [], LOGS = [];
+let token = store('hubToken');
+let ME = null; try{ ME = JSON.parse(store('hubUser')||'null') }catch(e){}
 let docCat = 'ทั้งหมด';
 let calY, calM, selDate = null;
 let upMode = 'file';
+let otpCtx = {email:'',purpose:'verify'};
 
-/* ================= ตั้งค่า API =================
-   วาง URL เว็บแอป Apps Script (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ' '
-   ถ้าเว้นว่างไว้ หน้าเว็บจะทำงานในโหมดตัวอย่าง */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxOUe21fU7MJWn2xcj3KdpvWscVh4qqjIwARpvkNvDz9C6SgvkwEnm_E1wZ_41qf2AU1g/exec';
-
-const IS_GAS = !!API_URL;
+/* ================= API ================= */
+function device(){const u=navigator.userAgent;const os=/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/Linux/.test(u)?'Linux':'อื่นๆ';
+  const br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'';return os+(br?' / '+br:'')}
 async function api(fn, ...args){
-  if (!IS_GAS) return Demo[fn](...args);
-  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:fn,args})});
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:fn,args,device:device()})});
   if (!r.ok) throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');
   const j = await r.json();
   if (!j.ok) throw new Error(j.error);
@@ -309,15 +473,14 @@ async function api(fn, ...args){
 }
 
 /* ================= Utils ================= */
-function sessionStorageGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
-function sessionStorageSet(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}
+function store(k,v){try{if(arguments.length===1)return localStorage.getItem(k);v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}}
 const $ = id => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function pd(s){if(!s)return null;const p=String(s).slice(0,10).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function today0(){const d=new Date();d.setHours(0,0,0,0);return d}
-function thDate(s,long){const d=pd(s);if(!d)return '';return d.getDate()+' '+(long?TH_M:TH_MS)[d.getMonth()]+' '+(d.getFullYear()+543)}
-function thDT(s){if(!s)return '';const d=pd(s);return thDate(s)+(String(s).length>10?' '+String(s).slice(11,16)+' น.':'')}
+function thDate(s,long){const d=pd(s);if(!d||isNaN(d))return '';return d.getDate()+' '+(long?TH_M:TH_MS)[d.getMonth()]+' '+(d.getFullYear()+543)}
+function thDT(s){if(!s)return '';return thDate(s)+(String(s).length>10?' '+String(s).slice(11,16)+' น.':'')}
 function rangeTxt(a,b){if(!b||a===b)return thDate(a,true);const x=pd(a),y=pd(b);
   if(x.getMonth()===y.getMonth()&&x.getFullYear()===y.getFullYear())return x.getDate()+' - '+y.getDate()+' '+TH_M[x.getMonth()]+' '+(x.getFullYear()+543);
   return thDate(a)+' - '+thDate(b)}
@@ -335,13 +498,17 @@ function ficon(m,n){m=m||'';n=(n||'').toLowerCase();
   if(m.includes('zip')||m.includes('rar'))return '🗜️';
   return '📄'}
 function badge(t,c){return '<span class="badge" style="background:'+c+'1a;color:'+c+'">'+esc(t)+'</span>'}
-function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)}
 function loading(on,txt){$('loading').classList.toggle('show',on);if(txt)$('loadTxt').textContent=txt}
 function openM(id){$(id).classList.add('show')}
 function closeM(id){$(id).classList.remove('show')}
-function errMsg(e){return (e&&e.message)?e.message.replace(/^Exception:\s*/,''):String(e)}
+function closeAll(){document.querySelectorAll('.mask.show').forEach(m=>m.classList.remove('show'))}
+function errMsg(e){return (e&&e.message)?e.message.replace(/^Exception:\s*/,'').replace(/^Error:\s*/,''):String(e)}
 function academicYear(){const d=new Date();const be=d.getFullYear()+543;return (d.getMonth()+1>=5)?be:be-1}
 function fillSelect(el,arr,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+arr.map(x=>'<option>'+esc(x)+'</option>').join('')}
+function isAdmin(){return ME&&ME.role==='admin'}
+function canEdit(rec){return !!ME&&(isAdmin()||(rec&&String(rec.createdBy||'').toLowerCase()===String(ME.email||'').toLowerCase()))}
+function ownerName(email){if(!email)return '';const u=USERS.find(x=>x.email===email);return u?u.fullName:email}
 
 /* ================= เริ่มต้น ================= */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
@@ -349,10 +516,11 @@ document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(
 function go(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('show',s.id===t));
+  if(t==='users')loadUsers();
+  if(t==='logs')loadLogs();
   window.scrollTo(0,0);
 }
 function init(){
-  if(!IS_GAS)$('demoBar').style.display='block';
   const t=new Date();calY=t.getFullYear();calM=t.getMonth();
   $('subLine').textContent='ปีการศึกษา '+academicYear()+' • วัน'+TH_DL[t.getDay()]+'ที่ '+thDate(iso(t),true);
   fillSelect($('upCat'),DOC_CATS);
@@ -360,33 +528,178 @@ function init(){
   fillSelect($('fAnnType'),Object.keys(ANN_TYPES),'ทุกประเภท');
   fillSelect($('evType'),Object.keys(EV_TYPES));
   $('legend').innerHTML=Object.entries(EV_TYPES).map(([k,c])=>'<span style="--c:'+c+'">'+k+'</span>').join('')+'<span style="--c:'+ANN_ON_CAL+'">กำหนดการ/ประกาศ</span>';
-  setAdminUI();
+  setAuthUI();
   reload();
 }
 function reload(){
   loading(true,'กำลังโหลดข้อมูล...');
-  api('getInitialData').then(d=>{DB=d;if(d.appName){$('appName').textContent=d.appName}renderAll();loading(false)})
-    .catch(e=>{loading(false);toast('โหลดข้อมูลไม่สำเร็จ: '+errMsg(e))});
+  api('getInitialData',token).then(d=>{
+    DB=d;if(d.appName)$('appName').textContent=d.appName;
+    if(token&&!d.user){setSession(null,null)} // เซสชันหมดอายุ
+    document.body.classList.toggle('locked',!!d.locked);
+    renderAll();loading(false);
+    if(isAdmin())api('listUsers',token).then(u=>{USERS=u;updatePendingBadge()}).catch(()=>{});
+  }).catch(e=>{loading(false);toast('โหลดข้อมูลไม่สำเร็จ: '+errMsg(e))});
 }
 function renderAll(){renderHome();renderDocs();renderSched();renderCal()}
 
-/* ================= ผู้ดูแล ================= */
-function setAdminUI(){
-  document.body.classList.toggle('admin',!!token);
-  $('adminBtn').classList.toggle('on',!!token);
-  $('adminBtn').textContent=token?'🔓 ผู้ดูแล (เมนู)':'🔒 ผู้ดูแลระบบ';
+/* ================= เข้าสู่ระบบ / ลงทะเบียน / OTP ================= */
+function setSession(t,u){token=t;ME=u;store('hubToken',t);store('hubUser',u?JSON.stringify(u):null);setAuthUI()}
+function setAuthUI(){
+  document.body.classList.toggle('auth',!!ME);
+  document.body.classList.toggle('admin',isAdmin());
+  const b=$('userBtn');
+  b.classList.toggle('on',!!ME);
+  b.textContent=ME?('👤 '+ME.fullName+(isAdmin()?' (ผู้ดูแล)':'')):'🔑 เข้าสู่ระบบ / ลงทะเบียน';
+  if(!isAdmin()&&['users','logs'].includes((document.querySelector('.tab.active')||{}).dataset?.tab))go('home');
 }
-function toggleAdmin(){if(token){openM('mAdmin')}else{$('pass').value='';openM('mLogin');setTimeout(()=>$('pass').focus(),50)}}
+function onUserBtn(){ME?openAccount():openLogin()}
+function openLogin(){closeAll();$('liPass').value='';openM('mLogin');setTimeout(()=>$('liEmail').focus(),50)}
+function openRegister(){closeAll();openM('mRegister');setTimeout(()=>$('rgFirst').focus(),50)}
+function openForgot(){closeAll();$('fgEmail').value=$('liEmail').value;openM('mForgot')}
+function openOtp(email,purpose){
+  otpCtx={email,purpose};closeAll();
+  $('otpCode').value='';$('otpNewPass').value='';
+  $('otpTitle').textContent=purpose==='reset'?'🔒 ตั้งรหัสผ่านใหม่':'✉️ ยืนยันรหัส OTP';
+  $('otpMsg').innerHTML='ส่งรหัส OTP ไปที่ <b>'+esc(email)+'</b> แล้ว (ใช้ได้ 10 นาที)';
+  $('otpNewPassBox').style.display=purpose==='reset'?'':'none';
+  openM('mOtp');setTimeout(()=>$('otpCode').focus(),50);
+}
+function afterLogin(r,msg){setSession(r.token,r.user);closeAll();toast(msg);reload()}
 function doLogin(){
-  loading(true,'กำลังตรวจสอบ...');
-  api('login',$('pass').value).then(t=>{token=t;sessionStorageSet('hubToken',t);setAdminUI();renderAll();closeM('mLogin');loading(false);toast('เข้าสู่ระบบผู้ดูแลแล้ว')})
-    .catch(e=>{loading(false);toast(errMsg(e))});
+  const email=$('liEmail').value.trim(),pass=$('liPass').value;
+  if(!email||!pass)return toast('กรุณากรอกอีเมลและรหัสผ่าน');
+  loading(true,'กำลังเข้าสู่ระบบ...');
+  api('login',email,pass).then(r=>{loading(false);afterLogin(r,'ยินดีต้อนรับ '+r.user.fullName)})
+    .catch(e=>{loading(false);const m=errMsg(e);
+      if(m.startsWith('UNVERIFIED')){toast('บัญชียังไม่ยืนยัน กำลังส่งรหัส OTP ใหม่...');
+        api('resendOtp',email,'verify').catch(x=>toast(errMsg(x))).finally(()=>openOtp(email,'verify'));}
+      else toast(m)});
 }
-function doLogout(){api('logout',token);token=null;sessionStorageSet('hubToken',null);setAdminUI();renderAll();closeM('mAdmin');toast('ออกจากระบบแล้ว')}
+function doRegister(){
+  const o={firstName:$('rgFirst').value.trim(),lastName:$('rgLast').value.trim(),school:$('rgSchool').value.trim(),
+    phone:$('rgPhone').value.trim(),line:$('rgLine').value.trim(),email:$('rgEmail').value.trim(),password:$('rgPass').value};
+  if(!o.firstName||!o.lastName||!o.school||!o.phone||!o.email)return toast('กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบ');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email))return toast('รูปแบบอีเมลไม่ถูกต้อง');
+  if(o.password.length<6)return toast('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร');
+  if(o.password!==$('rgPass2').value)return toast('ยืนยันรหัสผ่านไม่ตรงกัน');
+  loading(true,'กำลังลงทะเบียนและส่ง OTP...');
+  api('register',o).then(r=>{loading(false);$('liEmail').value=r.email;openOtp(r.email,'verify')}).catch(e=>{loading(false);toast(errMsg(e))});
+}
+function doOtp(){
+  const code=$('otpCode').value.trim();
+  if(!/^\d{6}$/.test(code))return toast('กรุณากรอกรหัส OTP 6 หลัก');
+  if(otpCtx.purpose==='reset'){
+    const np=$('otpNewPass').value;if(np.length<6)return toast('รหัสผ่านใหม่ต้องยาวอย่างน้อย 6 ตัวอักษร');
+    loading(true,'กำลังตั้งรหัสผ่านใหม่...');
+    api('resetPassword',otpCtx.email,code,np).then(()=>{loading(false);toast('ตั้งรหัสผ่านใหม่แล้ว กรุณาเข้าสู่ระบบ');$('liEmail').value=otpCtx.email;openLogin()})
+      .catch(e=>{loading(false);toast(errMsg(e))});
+  }else{
+    loading(true,'กำลังยืนยัน...');
+    api('verifyOtp',otpCtx.email,code).then(r=>{loading(false);afterLogin(r,'ยืนยันอีเมลสำเร็จ ยินดีต้อนรับ '+r.user.fullName)})
+      .catch(e=>{loading(false);toast(errMsg(e))});
+  }
+}
+function doResend(){
+  loading(true,'กำลังส่งรหัสใหม่...');
+  api('resendOtp',otpCtx.email,otpCtx.purpose).then(()=>{loading(false);toast('ส่งรหัส OTP ใหม่แล้ว')}).catch(e=>{loading(false);toast(errMsg(e))});
+}
+function doForgot(){
+  const email=$('fgEmail').value.trim();if(!email)return toast('กรุณากรอกอีเมล');
+  loading(true,'กำลังส่ง OTP...');
+  api('requestReset',email).then(()=>{loading(false);openOtp(email,'reset')}).catch(e=>{loading(false);toast(errMsg(e))});
+}
+function openAccount(){
+  closeAll();
+  $('accInfo').innerHTML=esc(ME.email)+' • <span class="pill '+(isAdmin()?'rl-admin':'rl-teacher')+'">'+RL_TXT[ME.role]+'</span>';
+  $('acFirst').value=ME.firstName||'';$('acLast').value=ME.lastName||'';$('acSchool').value=ME.school||'';$('acPhone').value=ME.phone||'';$('acLine').value=ME.line||'';
+  $('acOld').value='';$('acNew').value='';
+  $('setReqLogin').checked=!!(DB.settings&&DB.settings.requireLogin);
+  openM('mAccount');
+}
+function doSaveProfile(){
+  const o={firstName:$('acFirst').value,lastName:$('acLast').value,school:$('acSchool').value,phone:$('acPhone').value,line:$('acLine').value};
+  loading(true,'กำลังบันทึก...');
+  api('updateProfile',token,o).then(()=>api('me',token)).then(u=>{loading(false);setSession(token,u);toast('บันทึกข้อมูลแล้ว (ชื่อใหม่มีผลกับการเข้าสู่ระบบครั้งถัดไป)')}).catch(handleErr);
+}
 function doChangePass(){
-  api('changePassword',token,$('newPass').value).then(()=>{$('newPass').value='';closeM('mAdmin');toast('เปลี่ยนรหัสผ่านเรียบร้อย')}).catch(handleErr);
+  loading(true,'กำลังเปลี่ยนรหัสผ่าน...');
+  api('changePassword',token,$('acOld').value,$('acNew').value).then(()=>{loading(false);$('acOld').value='';$('acNew').value='';toast('เปลี่ยนรหัสผ่านเรียบร้อย')}).catch(handleErr);
 }
-function handleErr(e){loading(false);const m=errMsg(e);toast(m);if(m.includes('หมดเวลา')){token=null;sessionStorageSet('hubToken',null);setAdminUI();renderAll()}}
+function doSaveSettings(){
+  api('saveSettings',token,{requireLogin:$('setReqLogin').checked}).then(()=>{DB.settings.requireLogin=$('setReqLogin').checked;toast('บันทึกการตั้งค่าแล้ว')}).catch(handleErr);
+}
+function doLogout(){api('logout',token).catch(()=>{});setSession(null,null);closeAll();toast('ออกจากระบบแล้ว');go('home');reload()}
+function handleErr(e){loading(false);const m=errMsg(e);toast(m);if(m.includes('หมดเวลา')){setSession(null,null);reload()}}
+
+/* ================= ผู้ใช้งาน (ผู้ดูแล) ================= */
+function updatePendingBadge(){
+  const n=USERS.filter(u=>u.status==='unverified').length;
+  const tab=document.querySelector('.tab[data-tab=users]');
+  tab.innerHTML='👥 ผู้ใช้งาน <span class="tabcount" style="background:#64748b">'+USERS.length+'</span>';
+}
+function loadUsers(){
+  if(!isAdmin())return;
+  $('userRows').innerHTML='<tr><td colspan="8" class="empty">กำลังโหลด...</td></tr>';
+  api('listUsers',token).then(u=>{USERS=u;updatePendingBadge();renderUsers()}).catch(handleErr);
+}
+function renderUsers(){
+  const q=$('qUsers').value.trim().toLowerCase(),st=$('fUserSt').value;
+  const list=USERS.filter(u=>(!st||u.status===st)&&(!q||[u.fullName,u.school,u.email,u.phone,u.line].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  $('userRows').innerHTML=list.length?list.map((u,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(u.fullName)+'</b><div class="m" style="color:var(--muted);font-size:12.5px">สมัคร '+thDT(u.createdAt)+'</div></td><td>'+esc(u.school)+'</td>'+
+    '<td>📧 '+esc(u.email)+'<br>📞 '+esc(u.phone)+(u.line?'<br>💬 '+esc(u.line):'')+'</td>'+
+    '<td><span class="pill '+(u.role==='admin'?'rl-admin':'rl-teacher')+'">'+RL_TXT[u.role]+'</span></td>'+
+    '<td><span class="pill '+(ST_CLS[u.status]||'')+'">'+(ST_TXT[u.status]||u.status)+'</span></td>'+
+    '<td>'+(u.lastLogin?thDT(u.lastLogin):'-')+'</td>'+
+    '<td><button class="btn ghost sm" onclick="editUser(\''+u.id+'\')">จัดการ</button></td></tr>').join('')
+    :'<tr><td colspan="8" class="empty">ไม่พบผู้ใช้</td></tr>';
+}
+function editUser(id){
+  const u=USERS.find(x=>x.id===id);if(!u)return;
+  $('euId').value=id;$('euInfo').textContent=u.email+' • สมัคร '+thDT(u.createdAt)+(u.verifiedAt?' • ยืนยันอีเมล '+thDT(u.verifiedAt):'');
+  $('euFirst').value=u.firstName||'';$('euLast').value=u.lastName||'';$('euSchool').value=u.school||'';$('euPhone').value=u.phone||'';$('euLine').value=u.line||'';
+  $('euRole').value=u.role;$('euStatus').value=u.status;$('euPass').value='';
+  openM('mUser');
+}
+function doSaveUser(){
+  const o={id:$('euId').value,firstName:$('euFirst').value,lastName:$('euLast').value,school:$('euSchool').value,phone:$('euPhone').value,line:$('euLine').value,role:$('euRole').value,status:$('euStatus').value};
+  if($('euPass').value)o.newPassword=$('euPass').value;
+  loading(true,'กำลังบันทึก...');
+  api('updateUser',token,o).then(()=>{loading(false);closeM('mUser');toast('บันทึกแล้ว');loadUsers()}).catch(handleErr);
+}
+function doDeleteUser(){
+  const u=USERS.find(x=>x.id===$('euId').value);
+  confirmBox('ลบผู้ใช้ "'+(u?u.fullName:'')+'" ?','ข้อมูลที่ผู้ใช้นี้เคยเพิ่มไว้ยังคงอยู่',()=>{
+    loading(true,'กำลังลบ...');api('updateUser',token,{id:u.id,remove:true}).then(()=>{loading(false);closeM('mUser');toast('ลบผู้ใช้แล้ว');loadUsers()}).catch(handleErr)});
+}
+
+/* ================= บันทึกการใช้งาน (ผู้ดูแล) ================= */
+function loadLogs(){
+  if(!isAdmin())return;
+  $('logRows').innerHTML='<tr><td colspan="5" class="empty">กำลังโหลด...</td></tr>';
+  api('getLogs',token,1000).then(l=>{LOGS=l;
+    const acts=[...new Set(l.map(x=>x.action))].sort();
+    const cur=$('fLogAct').value;fillSelect($('fLogAct'),acts,'ทุกการกระทำ');$('fLogAct').value=cur;
+    renderLogs()}).catch(handleErr);
+}
+function filteredLogs(){
+  const q=$('qLogs').value.trim().toLowerCase(),a=$('fLogAct').value,d=$('fLogDate').value;
+  return LOGS.filter(x=>(!a||x.action===a)&&(!d||String(x.time).startsWith(d))&&(!q||[x.username,x.fullName,x.detail].join(' ').toLowerCase().includes(q)));
+}
+function actColor(a){if(/ไม่สำเร็จ|ลบ|ระงับ/.test(a))return '#dc2626';if(/เข้าสู่ระบบ|ยืนยัน/.test(a))return '#16a34a';if(/อัปโหลด|เพิ่ม|ลงทะเบียน/.test(a))return '#2563eb';if(/เปิด|ดาวน์โหลด/.test(a))return '#0891b2';return '#64748b'}
+function renderLogs(){
+  const l=filteredLogs();
+  $('logCount').textContent='แสดง '+l.length+' จาก '+LOGS.length+' รายการล่าสุด';
+  $('logRows').innerHTML=l.length?l.map(x=>'<tr><td style="white-space:nowrap">'+thDT(x.time)+'</td><td><b>'+esc(x.fullName)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(x.username)+'</div></td>'+
+    '<td>'+badge(x.action,actColor(x.action))+'</td><td>'+esc(x.detail)+'</td><td style="color:var(--muted);font-size:13px">'+esc(x.device)+'</td></tr>').join('')
+    :'<tr><td colspan="5" class="empty">ไม่มีรายการ</td></tr>';
+}
+function exportLogs(){
+  const l=filteredLogs();const rows=[['วัน-เวลา','อีเมล','ชื่อ','การกระทำ','รายละเอียด','อุปกรณ์']].concat(l.map(x=>[x.time,x.username,x.fullName,x.action,x.detail,x.device]));
+  const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='log-'+iso(new Date())+'.csv';a.click();
+}
 
 /* ================= หน้าหลัก ================= */
 function upcomingItems(){
@@ -420,14 +733,16 @@ function renderDocs(){
   list.sort((a,b)=>s==='az'?a.name.localeCompare(b.name,'th'):s==='old'?a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt));
   $('docList').innerHTML=list.length?list.map(f=>fileItem(f)).join(''):'<div class="empty">ไม่พบเอกสาร</div>';
 }
+function trackOpen(kind,name){api('logView',token,kind,name).catch(()=>{})}
 function fileItem(f,compact){
   const meta=[f.category,fsize(f.size),f.uploader?'โดย '+f.uploader:'',thDT(f.createdAt)].filter(Boolean).join(' • ');
+  const nm=esc(f.name).replace(/'/g,'&#39;');
   return '<div class="item"><div class="fi">'+ficon(f.mimeType,f.name)+'</div><div class="body"><div class="t">'+esc(f.name)+'</div>'+
     (!compact&&f.description?'<div class="m" style="color:var(--ink)">'+esc(f.description)+'</div>':'')+
     '<div class="m">'+esc(meta)+'</div></div><div class="acts">'+
-    '<a class="btn sm" href="'+esc(f.url)+'" target="_blank" rel="noopener">เปิด</a>'+
-    (f.fileId?'<a class="btn ghost sm" href="https://drive.google.com/uc?export=download&id='+esc(f.fileId)+'" target="_blank" rel="noopener">ดาวน์โหลด</a>':'')+
-    (!compact?'<button class="btn ghost sm admin-only" onclick="editFile(\''+f.id+'\')">แก้ไข</button><button class="btn red sm admin-only" onclick="delFile(\''+f.id+'\')">ลบ</button>':'')+
+    '<a class="btn sm" href="'+esc(f.url)+'" target="_blank" rel="noopener" onclick="trackOpen(\'open\',this.dataset.n)" data-n="'+esc(f.name)+'">เปิด</a>'+
+    (f.fileId?'<a class="btn ghost sm" href="https://drive.google.com/uc?export=download&id='+esc(f.fileId)+'" target="_blank" rel="noopener" onclick="trackOpen(\'download\',this.dataset.n)" data-n="'+esc(f.name)+'">ดาวน์โหลด</a>':'')+
+    (!compact&&canEdit(f)?'<button class="btn ghost sm" onclick="editFile(\''+f.id+'\')">แก้ไข</button><button class="btn red sm" onclick="delFile(\''+f.id+'\')">ลบ</button>':'')+
     '</div></div>';
 }
 function setUpMode(m){upMode=m;$('upFileBox').style.display=m==='file'?'':'none';$('upLinkBox').style.display=m==='link'?'':'none';
@@ -435,6 +750,7 @@ function setUpMode(m){upMode=m;$('upFileBox').style.display=m==='file'?'':'none'
 function openUpload(){
   $('upTitle').textContent='＋ เพิ่มเอกสาร';$('upId').value='';$('upSeg').style.display='flex';
   ['upFile','upUrl','upName','upDesc'].forEach(i=>$(i).value='');
+  $('upBy').value=ME?ME.fullName:'';
   $('upCat').value=docCat!=='ทั้งหมด'?docCat:DOC_CATS[0];
   $('upProg').style.display='none';setUpMode('file');openM('mUpload');
 }
@@ -492,7 +808,7 @@ function annItem(x,pinStyle){
     '<div class="m">'+badge(x.type,c)+esc([x.time?'🕐 '+x.time:'',x.location?'📍 '+x.location:''].filter(Boolean).join('   '))+'</div>'+
     (x.detail?'<div class="m" style="color:var(--ink);white-space:pre-line">'+esc(x.detail.length>140?x.detail.slice(0,140)+'…':x.detail)+'</div>':'')+
     countTxt(x.date)+'</div>'+
-    '<div class="acts"><button class="btn ghost sm admin-only" onclick="openAnn(\''+x.id+'\')">แก้ไข</button><button class="btn red sm admin-only" onclick="delAnn(\''+x.id+'\')">ลบ</button></div></div>';
+    '<div class="acts">'+(canEdit(x)?'<button class="btn ghost sm" onclick="openAnn(\''+x.id+'\')">แก้ไข</button><button class="btn red sm" onclick="delAnn(\''+x.id+'\')">ลบ</button>':'')+'</div></div>';
 }
 function renderSched(){
   const q=$('qAnn').value.trim().toLowerCase(),ty=$('fAnnType').value,tm=$('fAnnTime').value,t=iso(today0());
@@ -524,7 +840,7 @@ function viewAnn(id){
     '<div class="m">📅 วัน'+TH_DL[pd(x.date).getDay()]+'ที่ '+thDate(x.date,true)+' '+countTxt(x.date)+'</div>'+
     (x.time?'<div class="m">🕐 '+esc(x.time)+'</div>':'')+(x.location?'<div class="m">📍 '+esc(x.location)+'</div>':'')+
     (x.detail?'<p style="white-space:pre-line">'+esc(x.detail)+'</p>':'');
-  $('viewFoot').innerHTML=(token?'<button class="btn red" onclick="delAnn(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openAnn(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
+  $('viewFoot').innerHTML=(canEdit(x)?'<button class="btn red" onclick="delAnn(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openAnn(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
   openM('mView');
 }
 
@@ -548,7 +864,6 @@ function renderCal(){
       (its.length>3?'<div class="more">+'+(its.length-3)+' รายการ</div>':'')+'</div>';
   }
   $('calGrid').innerHTML=h;
-  // list below
   let items;
   if(selDate){
     items=itemsOn(selDate);
@@ -565,7 +880,7 @@ function renderCal(){
   $('calList').innerHTML=(items.length?items.map(e=>{const d=pd(e.start);
     return '<div class="item" style="cursor:pointer" onclick="'+(e.k==='ev'?"viewEvent('"+e.id+"')":"viewAnn('"+e.id+"')")+'"><div class="datebox" style="background:'+e.color+'1a;color:'+e.color+'"><b>'+d.getDate()+'</b><small>'+TH_MS[d.getMonth()]+'</small></div><div class="body"><div class="t">'+esc(e.title)+'</div><div class="m">'+badge(e.k==='ann'?'กำหนดการ: '+e.type:e.type,e.color)+esc(e.sub)+'</div></div></div>'}).join('')
     :'<div class="empty">ไม่มีกิจกรรม</div>')+
-    (token&&selDate?'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" onclick="openEvent(null,\''+selDate+'\')">＋ กิจกรรมในปฏิทินวันนี้</button><button class="btn ghost" onclick="openAnn(null,\''+selDate+'\')">＋ กำหนดการวันนี้</button></div>':'');
+    (ME&&selDate?'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" onclick="openEvent(null,\''+selDate+'\')">＋ กิจกรรมในปฏิทินวันนี้</button><button class="btn ghost" onclick="openAnn(null,\''+selDate+'\')">＋ กำหนดการวันนี้</button></div>':'');
 }
 function pickDay(ds){selDate=(selDate===ds)?null:ds;const d=pd(ds);if(d.getMonth()!==calM){calY=d.getFullYear();calM=d.getMonth()}renderCal()}
 function moveMonth(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}selDate=null;renderCal()}
@@ -589,7 +904,7 @@ function doSaveEvent(){
 function viewEvent(id){
   const x=DB.calendar.find(a=>a.id===id);if(!x)return;const c=EV_TYPES[x.type]||'#64748b';
   $('viewBody').innerHTML=badge(x.type,c)+'<h3 style="margin:8px 0">'+esc(x.title)+'</h3><div class="m">📅 '+rangeTxt(x.startDate,x.endDate)+' '+countTxt(x.startDate)+'</div>'+(x.detail?'<p style="white-space:pre-line">'+esc(x.detail)+'</p>':'');
-  $('viewFoot').innerHTML=(token?'<button class="btn red" onclick="delEvent(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openEvent(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
+  $('viewFoot').innerHTML=(canEdit(x)?'<button class="btn red" onclick="delEvent(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openEvent(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
   openM('mView');
 }
 function delEvent(id){
@@ -604,52 +919,6 @@ function confirmBox(title,sub,ok){
   $('okBtn').onclick=()=>{closeM('mView');ok()};
   openM('mView');
 }
-
-/* ================= โหมดตัวอย่าง (เปิดไฟล์นี้ในเบราว์เซอร์โดยตรง) ================= */
-const Demo=(function(){
-  const t=today0(),off=n=>{const d=new Date(t);d.setDate(d.getDate()+n);return iso(d)};
-  const stamp=n=>off(n)+' 09:00:00';
-  const db={
-    files:[
-      {id:'f1',name:'คำสั่งแต่งตั้งคณะกรรมการดำเนินงานกีฬาสี.pdf',category:'คำสั่ง/ประกาศ',description:'คำสั่งโรงเรียนวัดเชิงท่า ภาคเรียนที่ 2',fileId:'',url:'#',mimeType:'application/pdf',size:'482133',uploader:'ฝ่ายบริหารทั่วไป',createdAt:stamp(-1)},
-      {id:'f2',name:'แบบฟอร์มบันทึกข้อความขออนุญาตไปราชการ.docx',category:'แบบฟอร์ม',description:'',fileId:'',url:'#',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',size:'38211',uploader:'ฝ่ายบุคคล',createdAt:stamp(-3)},
-      {id:'f3',name:'แผนปฏิบัติการประจำปี 2569',category:'แผนงาน/โครงการ',description:'ลิงก์ Google Docs',fileId:'',url:'#',mimeType:'link',size:'',uploader:'ฝ่ายงบประมาณ',createdAt:stamp(-6)},
-      {id:'f4',name:'แบบบันทึกคะแนน ป.4-6.xlsx',category:'แบบฟอร์ม',description:'',fileId:'',url:'#',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',size:'91022',uploader:'ฝ่ายวิชาการ',createdAt:stamp(-10)}
-    ],
-    announcements:[
-      {id:'a1',title:'ประชุมครูประจำเดือน',detail:'วาระ: สรุปผลกิจกรรมเดือนที่ผ่านมา / เตรียมงานกีฬาสี',date:off(2),time:'15.30 - 16.30 น.',location:'ห้องประชุมโรงเรียน',type:'ประชุม',pinned:'true',createdAt:stamp(-1)},
-      {id:'a2',title:'ส่งแผนการสอนภาคเรียนที่ 2',detail:'ส่งไฟล์ที่ฝ่ายวิชาการ',date:off(5),time:'ภายใน 16.30 น.',location:'',type:'ด่วน',pinned:'false',createdAt:stamp(-2)},
-      {id:'a3',title:'อบรม Coding สำหรับครู (ออนไลน์)',detail:'',date:off(9),time:'09.00 - 12.00 น.',location:'Google Meet',type:'อบรม/สัมมนา',pinned:'false',createdAt:stamp(-2)},
-      {id:'a4',title:'กิจกรรมหน้าเสาธง',detail:'',date:off(-4),time:'07.50 น.',location:'ลานหน้าเสาธง',type:'กิจกรรม',pinned:'false',createdAt:stamp(-8)}
-    ],
-    calendar:[
-      {id:'e1',title:'สอบกลางภาค ภาคเรียนที่ 2',startDate:off(6),endDate:off(8),type:'สอบ',detail:'',createdAt:stamp(-5)},
-      {id:'e2',title:'วันพ่อแห่งชาติ (หยุด)',startDate:off(-((t.getMonth()===11)?0:0))<iso(new Date(t.getFullYear(),11,5))?iso(new Date(t.getFullYear(),11,5)):iso(new Date(t.getFullYear()+1,11,5)),endDate:'',type:'วันหยุด',detail:'',createdAt:stamp(-5)},
-      {id:'e3',title:'กีฬาสีภายใน',startDate:off(12),endDate:off(13),type:'กิจกรรม',detail:'',createdAt:stamp(-5)},
-      {id:'e4',title:'ประชุมผู้ปกครอง',startDate:off(-2),endDate:'',type:'ประชุม',detail:'',createdAt:stamp(-5)}
-    ]
-  };
-  db.calendar.forEach(e=>{if(!e.endDate)e.endDate=e.startDate});
-  let tk=null;const ok=v=>new Promise(r=>setTimeout(()=>r(v),250));
-  const chk=x=>{if(x!==tk)throw new Error('หมดเวลาการเข้าสู่ระบบ กรุณาเข้าสู่ระบบผู้ดูแลอีกครั้ง')};
-  const save=(k,o)=>{if(o.id){const i=db[k].findIndex(x=>x.id===o.id);if(i>=0){db[k][i]=Object.assign(db[k][i],o);return ok(o)}}o.id='d'+Date.now();o.createdAt=iso(new Date())+' '+new Date().toTimeString().slice(0,8);db[k].push(o);return ok(o)};
-  const del=(k,id)=>{db[k]=db[k].filter(x=>x.id!==id);return ok(true)};
-  const wrap=f=>(...a)=>{try{return f(...a)}catch(e){return Promise.reject(e)}};
-  return{
-    getInitialData:()=>ok(JSON.parse(JSON.stringify(db))),
-    login:wrap(p=>{if(p!=='admin1234')throw new Error('รหัสผ่านไม่ถูกต้อง');tk='demo'+Date.now();return ok(tk)}),
-    logout:()=>{tk=null;return ok(true)},
-    changePassword:wrap(x=>{chk(x);return ok(true)}),
-    uploadFile:wrap((x,o)=>{chk(x);return save('files',{name:o.name,category:o.category,description:o.description,uploader:o.uploader,fileId:'',url:o.url||'#',mimeType:o.base64?o.mimeType:'link',size:o.base64?String(Math.round(o.base64.length*.75)):''})}),
-    updateFileInfo:wrap((x,o)=>{chk(x);return save('files',o)}),
-    deleteFile:wrap((x,id)=>{chk(x);return del('files',id)}),
-    saveAnnouncement:wrap((x,o)=>{chk(x);return save('announcements',o)}),
-    deleteAnnouncement:wrap((x,id)=>{chk(x);return del('announcements',id)}),
-    saveEvent:wrap((x,o)=>{chk(x);return save('calendar',o)}),
-    deleteEvent:wrap((x,id)=>{chk(x);return del('calendar',id)})
-  };
-})();
-if(!IS_GAS)token=null;
 init();
 </script>
 </body>
