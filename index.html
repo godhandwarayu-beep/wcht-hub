@@ -217,6 +217,16 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 
 .catsel{display:none}
 @media(max-width:640px){.catsel{display:block}#catChips{display:none}}
+
+.linegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.lg{border:1px solid #bbf7d0;background:linear-gradient(160deg,#f0fdf4,#fff);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lg .ln-top{display:flex;gap:10px;align-items:center}
+.lg .ln-ic{width:44px;height:44px;border-radius:12px;background:#06C755;color:#fff;display:grid;place-items:center;font:700 13px 'Prompt';flex:0 0 44px}
+.lg .ln-name{font-weight:600;font-family:'Prompt';line-height:1.35}
+.lg .ln-note{color:var(--muted);font-size:14px}
+.btn-line{background:#06C755;color:#fff;text-decoration:none;text-align:center;border-radius:10px;padding:11px;font-family:'Prompt';font-size:15px;display:block}
+.btn-line:hover{background:#05b34c}
+.btn-line.off{background:#e2e8f0;color:#64748b;cursor:pointer}
 </style>
 </head>
 <body>
@@ -236,6 +246,7 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
     <button class="tab" data-tab="docs">📁 คลังเอกสาร</button>
     <button class="tab" data-tab="sched">📢 กำหนดการ / ประกาศ</button>
     <button class="tab" data-tab="cal">📅 ปฏิทินการศึกษา</button>
+    <button class="tab" data-tab="line">💬 กลุ่มไลน์</button>
     <button class="tab admin-only" data-tab="users">👥 ผู้ใช้งาน</button>
     <button class="tab admin-only" data-tab="logs">📜 บันทึกการใช้งาน</button>
     </div>
@@ -324,6 +335,16 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
       <div class="head"><h2 id="dayTitle">รายการในเดือนนี้</h2>
         <button class="btn ghost sm" id="showMonthBtn" style="display:none" onclick="selDate=null;renderCal()">แสดงทั้งเดือน</button></div>
       <div class="list" id="calList"></div>
+    </div>
+  </section>
+
+  <!-- LINE GROUPS -->
+  <section id="line">
+    <div class="card">
+      <div class="head"><h2>💬 กลุ่มไลน์วิชาเรียน</h2>
+        <button class="btn admin-only" onclick="openLine()">＋ เพิ่มกลุ่มไลน์</button></div>
+      <div id="lineLoginNote" class="note" style="display:none;margin:0 0 12px">🔒 <b>เข้าสู่ระบบ</b>ก่อน จึงจะเห็นปุ่มเข้ากลุ่มไลน์ <button class="linkbtn" onclick="openLogin()">เข้าสู่ระบบ</button></div>
+      <div class="linegrid" id="lineList"></div>
     </div>
   </section>
 
@@ -529,6 +550,23 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   <div class="mfoot"><button class="btn ghost" onclick="closeM('mEvent')">ยกเลิก</button><button class="btn" onclick="doSaveEvent()">บันทึก</button></div>
 </div></div>
 
+<div class="mask" id="mLine"><div class="modal">
+  <h3 id="lnTitleH">＋ เพิ่มกลุ่มไลน์</h3>
+  <input type="hidden" id="lnId">
+  <label>ชื่อกลุ่ม *</label><input id="lnName" placeholder="เช่น ED511 หลักการและทฤษฎีฯ (กลุ่ม 69GB ทุน)">
+  <label>วิชา</label><select id="lnSubj"></select>
+  <label>ลิงก์เชิญเข้ากลุ่ม *</label><input id="lnUrl" placeholder="https://line.me/R/ti/g/xxxxxxxx" autocapitalize="off">
+  <div class="note">ใน LINE: เปิดกลุ่ม → ≡ เมนู → <b>เชิญ</b> → <b>คัดลอกลิงก์</b> แล้วนำมาวางที่ช่องนี้</div>
+  <label>หมายเหตุ</label><input id="lnNote" placeholder="เช่น ใช้แจ้งงาน/ส่งการบ้าน">
+  <label>ลำดับการแสดง</label><input id="lnOrder" type="number" placeholder="1, 2, 3 ... (เว้นว่างได้)">
+  <div class="mfoot">
+    <button class="btn red" id="lnDel" onclick="delLine()">ลบ</button>
+    <span style="flex:1"></span>
+    <button class="btn ghost" onclick="closeM('mLine')">ยกเลิก</button>
+    <button class="btn" onclick="doSaveLine()">บันทึก</button>
+  </div>
+</div></div>
+
 <div class="mask" id="mView"><div class="modal">
   <div id="viewBody"></div>
   <div class="mfoot" id="viewFoot"></div>
@@ -649,14 +687,14 @@ function reload(){
   reload._quiet=true;
   api('getInitialData',token).then(d=>{
     DB=d;
-    try{d.locked?store('hubData',null):store('hubData',JSON.stringify({files:d.files,announcements:d.announcements,calendar:d.calendar,settings:d.settings}))}catch(e){}
+    try{d.locked?store('hubData',null):store('hubData',JSON.stringify({files:d.files,announcements:d.announcements,calendar:d.calendar,lineGroups:d.lineGroups,settings:d.settings}))}catch(e){}
     if(token&&!d.user){setSession(null,null)} // เซสชันหมดอายุ
     document.body.classList.toggle('locked',!!d.locked);
     renderAll();loading(false);
     if(isAdmin())api('listUsers',token).then(u=>{USERS=u;updatePendingBadge()}).catch(()=>{});
   }).catch(e=>{loading(false);toast('โหลดข้อมูลไม่สำเร็จ: '+errMsg(e))});
 }
-function renderAll(){renderHome();renderDocs();renderSched();renderCal()}
+function renderAll(){renderHome();renderDocs();renderSched();renderCal();renderLine()}
 
 /* ================= เข้าสู่ระบบ / ลงทะเบียน / OTP ================= */
 function setSession(t,u){token=t;ME=u;store('hubToken',t);store('hubUser',u?JSON.stringify(u):null);setAuthUI()}
@@ -1039,6 +1077,40 @@ function viewEvent(id){
 function delEvent(id){
   const x=DB.calendar.find(a=>a.id===id);
   confirmBox('ลบกิจกรรม "'+(x?x.title:'')+'" ?','',()=>{loading(true,'กำลังลบ...');api('deleteEvent',token,id).then(()=>{closeM('mView');toast('ลบแล้ว');reload()}).catch(handleErr)});
+}
+
+/* ================= กลุ่มไลน์ ================= */
+function renderLine(){
+  const gs=(DB.lineGroups||[]).slice().sort((a,b)=>(+a.order||999)-(+b.order||999)||String(a.subject).localeCompare(String(b.subject),'th')||a.name.localeCompare(b.name,'th'));
+  $('lineLoginNote').style.display=ME?'none':'';
+  $('lineList').innerHTML=gs.length?gs.map(g=>'<div class="lg"><div class="ln-top"><div class="ln-ic">LINE</div><div><div class="ln-name">'+esc(g.name)+'</div>'+
+    (g.subject?badge('📚 '+g.subject,'#7c3aed'):'')+'</div></div>'+
+    (g.note?'<div class="ln-note">'+esc(g.note)+'</div>':'')+
+    (g.url?'<a class="btn-line" href="'+esc(g.url)+'" target="_blank" rel="noopener" onclick="trackOpen(\'line\',this.dataset.n)" data-n="'+esc(g.name)+'">💬 เข้ากลุ่มไลน์</a>'
+      :'<button class="btn-line off" onclick="openLogin()">🔒 เข้าสู่ระบบเพื่อเข้ากลุ่ม</button>')+
+    (isAdmin()?'<button class="btn ghost sm" onclick="openLine(\''+g.id+'\')">แก้ไข</button>':'')+'</div>').join('')
+    :'<div class="empty" style="grid-column:1/-1">ยังไม่มีกลุ่มไลน์'+(isAdmin()?' — กด "＋ เพิ่มกลุ่มไลน์"':'')+'</div>';
+}
+function openLine(id){
+  const g=id?(DB.lineGroups||[]).find(x=>x.id===id):null;
+  $('lnTitleH').textContent=g?'✏️ แก้ไขกลุ่มไลน์':'＋ เพิ่มกลุ่มไลน์';
+  $('lnId').value=g?g.id:'';$('lnName').value=g?g.name:'';$('lnUrl').value=g?g.url:'';$('lnNote').value=g?g.note:'';$('lnOrder').value=g?g.order:'';
+  $('lnSubj').innerHTML='<option value="">— ไม่ระบุวิชา —</option>'+subjects().map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
+  $('lnSubj').value=g?g.subject:'';
+  $('lnDel').style.display=g?'':'none';
+  openM('mLine');
+}
+function doSaveLine(){
+  const o={id:$('lnId').value||undefined,name:$('lnName').value.trim(),subject:$('lnSubj').value,url:$('lnUrl').value.trim(),note:$('lnNote').value.trim(),order:$('lnOrder').value};
+  if(!o.name)return toast('กรุณาใส่ชื่อกลุ่ม');
+  if(!/^https:\/\/\S+$/.test(o.url))return toast('ลิงก์ต้องขึ้นต้นด้วย https://');
+  loading(true,'กำลังบันทึก...');
+  api('saveLineGroup',token,o).then(()=>{loading(false);closeM('mLine');toast('บันทึกกลุ่มไลน์แล้ว');reload()}).catch(handleErr);
+}
+function delLine(){
+  const id=$('lnId').value,g=(DB.lineGroups||[]).find(x=>x.id===id);
+  closeM('mLine');
+  confirmBox('ลบกลุ่มไลน์ "'+(g?g.name:'')+'" ?','ลบออกจากเว็บเท่านั้น กลุ่มใน LINE ยังอยู่',()=>{loading(true,'กำลังลบ...');api('deleteLineGroup',token,id).then(()=>{loading(false);toast('ลบแล้ว');reload()}).catch(handleErr)});
 }
 
 /* ================= กล่องยืนยัน ================= */

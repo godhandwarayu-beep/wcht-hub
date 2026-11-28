@@ -20,13 +20,14 @@ const TZ = 'Asia/Bangkok';
 const ROOT_FOLDER_ID = '1aflu82b2Sk3fP7aYwD_uQ7bqfThMUq1h';
 const SESSION_SECONDS = 21600; // 6 ชั่วโมง
 
-const SHEET_NAMES = { files: 'Files', announcements: 'Announcements', calendar: 'Calendar', users: 'Users', logs: 'Logs' };
+const SHEET_NAMES = { files: 'Files', announcements: 'Announcements', calendar: 'Calendar', users: 'Users', logs: 'Logs', lineGroups: 'LineGroups' };
 const HEADERS = {
   files: ['id', 'name', 'category', 'description', 'fileId', 'url', 'mimeType', 'size', 'uploader', 'createdAt', 'createdBy', 'subject'],
   announcements: ['id', 'title', 'detail', 'date', 'time', 'location', 'type', 'pinned', 'createdAt', 'createdBy'],
   calendar: ['id', 'title', 'startDate', 'endDate', 'type', 'detail', 'createdAt', 'createdBy'],
   users: ['id', 'email', 'passHash', 'salt', 'firstName', 'lastName', 'fullName', 'school', 'phone', 'line', 'role', 'status', 'createdAt', 'verifiedAt', 'lastLogin'],
-  logs: ['time', 'username', 'fullName', 'action', 'detail', 'device']
+  logs: ['time', 'username', 'fullName', 'action', 'detail', 'device'],
+  lineGroups: ['id', 'name', 'subject', 'url', 'note', 'order', 'createdAt', 'createdBy']
 };
 
 /* ================= API ================= */
@@ -37,6 +38,7 @@ const API = {
   uploadFile: uploadFile, updateFileInfo: updateFileInfo, deleteFile: deleteFile,
   saveAnnouncement: saveAnnouncement, deleteAnnouncement: deleteAnnouncement,
   saveEvent: saveEvent, deleteEvent: deleteEvent,
+  saveLineGroup: saveLineGroup, deleteLineGroup: deleteLineGroup,
   listUsers: listUsers, updateUser: updateUser, getLogs: getLogs, saveSettings: saveSettings
 };
 
@@ -132,7 +134,7 @@ function getSS_() {
 }
 
 /* ---------- แคชข้อมูลสาธารณะ (เอกสาร/กำหนดการ/ปฏิทิน) เพื่อให้โหลดเร็ว ---------- */
-const CACHE_KEYS = ['files', 'announcements', 'calendar'];
+const CACHE_KEYS = ['files', 'announcements', 'calendar', 'lineGroups'];
 const CACHE_TTL = 21600; // 6 ชม. (ล้างทันทีเมื่อมีการเปลี่ยนแปลงข้อมูล)
 function getPublicData_() {
   const c = CacheService.getScriptCache();
@@ -144,7 +146,7 @@ function getPublicData_() {
       try { return JSON.parse(keys.map(function (k) { return got[k]; }).join('')); } catch (e) { }
     }
   }
-  const data = {}; CACHE_KEYS.forEach(function (k) { data[k] = readAll_(k); });
+  const data = {}; CACHE_KEYS.forEach(function (k) { try { data[k] = readAll_(k); } catch (e) { data[k] = []; } });
   try {
     const str = JSON.stringify(data), size = 25000, parts = {}; let i = 0;
     for (let p = 0; p < str.length; p += size) parts['pd_' + (i++)] = str.slice(p, p + size);
@@ -473,12 +475,16 @@ function getInitialData(token) {
   const d = getPublicData_();
   return {
     appName: APP_NAME, settings: settings, user: u, locked: false,
-    files: d.files, announcements: d.announcements, calendar: d.calendar
+    files: d.files, announcements: d.announcements, calendar: d.calendar,
+    // ลิงก์กลุ่มไลน์ให้เฉพาะผู้ที่เข้าสู่ระบบแล้ว
+    lineGroups: (d.lineGroups || []).map(function (g) {
+      return { id: g.id, name: g.name, subject: g.subject, note: g.note, order: g.order, url: u ? g.url : '' };
+    })
   };
 }
 // บันทึกเมื่อมีการเปิด/ดาวน์โหลดไฟล์
 function logView(token, kind, name) {
-  log_(session_(token), kind === 'download' ? 'ดาวน์โหลดไฟล์' : 'เปิดเอกสาร', name);
+  log_(session_(token), kind === 'download' ? 'ดาวน์โหลดไฟล์' : kind === 'line' ? 'เข้ากลุ่มไลน์' : 'เปิดเอกสาร', name);
   return true;
 }
 
@@ -542,6 +548,26 @@ function deleteAnnouncement(token, id) {
   if (!canEdit_(u, rec)) throw new Error('ลบได้เฉพาะกำหนดการที่ตนเองเพิ่ม');
   deleteRecord_('announcements', id);
   log_(u, 'ลบกำหนดการ', rec ? rec.title : id);
+  return true;
+}
+
+/* ================= กลุ่มไลน์วิชาเรียน (ผู้ดูแลจัดการ) ================= */
+function saveLineGroup(token, obj) {
+  const a = requireAdmin_(token);
+  if (!obj.name || !String(obj.name).trim()) throw new Error('กรุณาใส่ชื่อกลุ่ม');
+  if (!/^https:\/\/\S+$/.test(String(obj.url || '').trim())) throw new Error('ลิงก์ต้องขึ้นต้นด้วย https:// (เช่น https://line.me/R/ti/g/...)');
+  const rec = { id: obj.id || undefined, name: String(obj.name).trim(), subject: String(obj.subject || '').trim(),
+    url: String(obj.url).trim(), note: String(obj.note || '').trim(), order: String(obj.order || '') };
+  if (!rec.id) rec.createdBy = a.email;
+  saveRecord_('lineGroups', rec);
+  log_(a, rec.createdAt ? 'เพิ่มกลุ่มไลน์' : 'แก้ไขกลุ่มไลน์', rec.name);
+  return rec;
+}
+function deleteLineGroup(token, id) {
+  const a = requireAdmin_(token);
+  const rec = getById_('lineGroups', id);
+  deleteRecord_('lineGroups', id);
+  log_(a, 'ลบกลุ่มไลน์', rec ? rec.name : id);
   return true;
 }
 
