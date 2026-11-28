@@ -130,9 +130,19 @@ function readAll_(key) {
   const head = values.shift() || [];
   return values.filter(function (r) { return r[0] !== ''; }).map(function (r) {
     const o = {};
-    head.forEach(function (h, i) { o[h] = r[i] === null ? '' : String(r[i]); });
+    head.forEach(function (h, i) { o[h] = cell_(r[i]); });
     return o;
   });
+}
+
+// แปลงค่าจากชีตเป็นข้อความ (Sheets อาจแปลงข้อความวันที่เป็น Date อัตโนมัติ)
+function cell_(v) {
+  if (v === null || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    const t = Utilities.formatDate(v, TZ, 'HH:mm:ss');
+    return Utilities.formatDate(v, TZ, 'yyyy-MM-dd') + (t === '00:00:00' ? '' : ' ' + t);
+  }
+  return String(v);
 }
 
 function findRow_(sh, id) {
@@ -154,7 +164,7 @@ function saveRecord_(key, obj) {
       sh.appendRow(head.map(function (h) { return obj[h] === undefined ? '' : String(obj[h]); }));
     } else {
       const old = sh.getRange(row, 1, 1, head.length).getValues()[0];
-      const vals = head.map(function (h, i) { return obj[h] === undefined ? old[i] : String(obj[h]); });
+      const vals = head.map(function (h, i) { return obj[h] === undefined ? cell_(old[i]) : String(obj[h]); });
       sh.getRange(row, 1, 1, head.length).setValues([vals]);
     }
     return obj;
