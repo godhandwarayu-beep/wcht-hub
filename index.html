@@ -124,6 +124,75 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 @keyframes s{to{transform:rotate(360deg)}}
 .progress{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px;display:none}
 .progress div{height:100%;width:0;background:var(--pri2);transition:width .2s}
+
+/* ===== Responsive ===== */
+html{-webkit-text-size-adjust:100%}
+img{max-width:100%}
+.item .body{min-width:0;overflow-wrap:anywhere}
+.tblwrap{-webkit-overflow-scrolling:touch}
+nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+@media(min-width:1500px){.top,nav,main{max-width:1400px}}
+@media(max-width:860px){
+  header{padding:12px 12px 0}
+  .top{gap:10px}
+  .logo{width:48px;height:48px}
+  .top h1{font-size:18px}
+  .top .sub{font-size:12.5px}
+  .tab{padding:10px 12px;font-size:14px}
+  main{padding:14px 10px 40px}
+  .card{padding:14px}
+  .g3{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{flex-direction:column;text-align:center;gap:6px;padding:10px 6px}
+  .stat .ic{width:38px;height:38px;font-size:19px}
+  .stat b{font-size:22px} .stat small{font-size:12px;line-height:1.25}
+  .head h2{font-size:17px}
+}
+@media(max-width:640px){
+  .top .grow{min-width:0;flex:1 1 calc(100% - 70px)}
+  .adminbtn{width:100%;padding:7px 12px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* รายการ: ปุ่มลงไปอยู่บรรทัดล่าง */
+  .item{flex-wrap:wrap;padding:10px;gap:10px}
+  .item .body{flex:1 1 0}
+  .item .acts{flex:1 1 100%;justify-content:flex-start;padding-left:0}
+  .item .acts:empty{display:none}
+  .item .acts .btn{flex:1 1 auto;justify-content:center;text-align:center;text-decoration:none;padding:8px 10px}
+  .datebox{min-width:52px}
+  .datebox b{font-size:19px}
+  .toolbar{gap:8px}
+  .toolbar input,.toolbar select{flex:1 1 100%;min-width:0;width:100%}
+  .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{white-space:nowrap}
+  .head .btn{padding:7px 10px}
+  /* ปฏิทิน */
+  .calhead{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px}
+  .calhead h2{grid-column:1/-1;order:-1;font-size:18px;margin-bottom:4px}
+  .calhead .auth-only{justify-self:end}
+  .cal .dw{font-size:12.5px;padding:6px 0}
+  .cal .n{width:24px;height:24px;font-size:13px}
+  .legend{gap:8px 12px;font-size:13px}
+  /* ตาราง → การ์ด */
+  .tblwrap{max-height:none;border:0;overflow:visible}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 10px;background:#fff}
+  .tbl td{border:0;padding:4px 0;display:flex;gap:10px}
+  .tbl td::before{content:attr(data-l);min-width:92px;flex:0 0 92px;color:var(--muted);font-size:12.5px;font-family:'Prompt'}
+  .tbl td[data-l=""]::before{display:none}
+  .tbl td .btn{width:100%;justify-content:center}
+  .tbl tr:hover td{background:none}
+  /* หน้าต่าง popup แบบเต็มจอด้านล่าง */
+  .mask{align-items:flex-end;padding:0}
+  .modal{max-width:100%;border-radius:18px 18px 0 0;max-height:94vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .mfoot{flex-wrap:wrap}
+  .mfoot .btn{flex:1 1 auto}
+  .lockbox{margin:20px 12px}
+}
+@media(max-width:400px){
+  .row2{grid-template-columns:1fr;gap:0}
+  .tab{padding:9px 10px;font-size:13.5px}
+  .stat small{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -647,12 +716,12 @@ function renderUsers(){
   const q=$('qUsers').value.trim().toLowerCase(),st=$('fUserSt').value;
   const list=USERS.filter(u=>(!st||u.status===st)&&(!q||[u.fullName,u.school,u.email,u.phone,u.line].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
-  $('userRows').innerHTML=list.length?list.map((u,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(u.fullName)+'</b><div class="m" style="color:var(--muted);font-size:12.5px">สมัคร '+thDT(u.createdAt)+'</div></td><td>'+esc(u.school)+'</td>'+
-    '<td>📧 '+esc(u.email)+'<br>📞 '+esc(u.phone)+(u.line?'<br>💬 '+esc(u.line):'')+'</td>'+
-    '<td><span class="pill '+(u.role==='admin'?'rl-admin':'rl-teacher')+'">'+RL_TXT[u.role]+'</span></td>'+
-    '<td><span class="pill '+(ST_CLS[u.status]||'')+'">'+(ST_TXT[u.status]||u.status)+'</span></td>'+
-    '<td>'+(u.lastLogin?thDT(u.lastLogin):'-')+'</td>'+
-    '<td><button class="btn ghost sm" onclick="editUser(\''+u.id+'\')">จัดการ</button></td></tr>').join('')
+  $('userRows').innerHTML=list.length?list.map((u,i)=>'<tr><td data-l="ลำดับ">'+(i+1)+'</td><td data-l="ชื่อ"><div><b>'+esc(u.fullName)+'</b><div class="m" style="color:var(--muted);font-size:12.5px">สมัคร '+thDT(u.createdAt)+'</div></div></td><td data-l="โรงเรียน">'+esc(u.school)+'</td>'+
+    '<td data-l="ติดต่อ"><div>📧 '+esc(u.email)+'<br>📞 '+esc(u.phone)+(u.line?'<br>💬 '+esc(u.line):'')+'</div></td>'+
+    '<td data-l="สิทธิ์"><span class="pill '+(u.role==='admin'?'rl-admin':'rl-teacher')+'">'+RL_TXT[u.role]+'</span></td>'+
+    '<td data-l="สถานะ"><span class="pill '+(ST_CLS[u.status]||'')+'">'+(ST_TXT[u.status]||u.status)+'</span></td>'+
+    '<td data-l="เข้าใช้ล่าสุด">'+(u.lastLogin?thDT(u.lastLogin):'-')+'</td>'+
+    '<td data-l=""><button class="btn ghost sm" onclick="editUser(\''+u.id+'\')">จัดการ</button></td></tr>').join('')
     :'<tr><td colspan="8" class="empty">ไม่พบผู้ใช้</td></tr>';
 }
 function editUser(id){
@@ -691,8 +760,8 @@ function actColor(a){if(/ไม่สำเร็จ|ลบ|ระงับ/.tes
 function renderLogs(){
   const l=filteredLogs();
   $('logCount').textContent='แสดง '+l.length+' จาก '+LOGS.length+' รายการล่าสุด';
-  $('logRows').innerHTML=l.length?l.map(x=>'<tr><td style="white-space:nowrap">'+thDT(x.time)+'</td><td><b>'+esc(x.fullName)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(x.username)+'</div></td>'+
-    '<td>'+badge(x.action,actColor(x.action))+'</td><td>'+esc(x.detail)+'</td><td style="color:var(--muted);font-size:13px">'+esc(x.device)+'</td></tr>').join('')
+  $('logRows').innerHTML=l.length?l.map(x=>'<tr><td data-l="วัน-เวลา" style="white-space:nowrap">'+thDT(x.time)+'</td><td data-l="ผู้ใช้"><div><b>'+esc(x.fullName)+'</b><div style="color:var(--muted);font-size:12.5px">'+esc(x.username)+'</div></div></td>'+
+    '<td data-l="การกระทำ">'+badge(x.action,actColor(x.action))+'</td><td data-l="รายละเอียด">'+(esc(x.detail)||'-')+'</td><td data-l="อุปกรณ์" style="color:var(--muted);font-size:13px">'+esc(x.device)+'</td></tr>').join('')
     :'<tr><td colspan="5" class="empty">ไม่มีรายการ</td></tr>';
 }
 function exportLogs(){
