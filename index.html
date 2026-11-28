@@ -253,6 +253,7 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
         <button class="btn auth-only" onclick="openUpload()">＋ เพิ่มเอกสาร</button></div>
       <div class="toolbar">
         <input id="qDocs" placeholder="🔍 ค้นหาชื่อเอกสาร หรือคำอธิบาย..." oninput="renderDocs()">
+        <select id="fSubj" onchange="renderDocs()"></select>
         <select id="sortDocs" onchange="renderDocs()">
           <option value="new">ใหม่ล่าสุด</option><option value="old">เก่าสุด</option><option value="az">ชื่อ ก-ฮ</option>
         </select>
@@ -458,6 +459,9 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   <div id="upFileBox"><label>เลือกไฟล์ (สูงสุด 20 MB ต่อไฟล์ เลือกได้หลายไฟล์)</label><input type="file" id="upFile" multiple onchange="onPickFile()"></div>
   <div id="upLinkBox" style="display:none"><label>ลิงก์ (Google Docs/Sheets/Drive ฯลฯ)</label><input id="upUrl" placeholder="https://..."></div>
   <label>ชื่อเอกสาร</label><input id="upName" placeholder="ถ้าเลือกหลายไฟล์ จะใช้ชื่อไฟล์เดิม">
+  <label>วิชา</label>
+  <select id="upSubj" onchange="$('upSubjNew').style.display=this.value==='__new'?'':'none'"></select>
+  <input id="upSubjNew" placeholder="พิมพ์รหัสและชื่อวิชา เช่น ED521 การบริหารงานบุคคล" style="display:none;margin-top:6px">
   <label>หมวดหมู่</label><select id="upCat"></select>
   <label>คำอธิบาย</label><textarea id="upDesc" placeholder="เช่น ใช้สำหรับ..., ส่งภายในวันที่..."></textarea>
   <label>ผู้เพิ่มเอกสาร</label><input id="upBy" placeholder="ชื่อครู / ฝ่ายงาน">
@@ -508,7 +512,9 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 const API_URL = 'https://script.google.com/macros/s/AKfycbxOUe21fU7MJWn2xcj3KdpvWscVh4qqjIwARpvkNvDz9C6SgvkwEnm_E1wZ_41qf2AU1g/exec';
 
 /* ================= ค่าคงที่ ================= */
-const DOC_CATS = ['คำสั่ง/ประกาศ','หนังสือราชการ','แบบฟอร์ม','แผนงาน/โครงการ','รายงาน','หลักสูตร/สื่อการสอน','อื่นๆ'];
+const DOC_CATS = ['สื่อการสอน','เอกสารการสอน','เล่มเอกสาร','งานนำเสนอ','รายงาน','คำสั่ง/ประกาศ','หนังสือราชการ','แบบฟอร์ม','แผนงาน/โครงการ','อื่นๆ'];
+const BASE_SUBJECTS = ['ED511 หลักการและทฤษฎีการบริหารการศึกษา','ED534 การบริหารงานวิชาการ','ED513 นโยบายและการวางแผนการศึกษา','ED512 ภาวะผู้นำกับการบริหารจัดการการศึกษา'];
+function subjects(){const s=new Set(BASE_SUBJECTS);DB.files.forEach(f=>{if(f.subject)s.add(f.subject)});return [...s]}
 const ANN_TYPES = {'ประชุม':'#2563eb','กิจกรรม':'#16a34a','อบรม/สัมมนา':'#7c3aed','ประกาศ':'#0891b2','ด่วน':'#dc2626'};
 const EV_TYPES = {'เรียน ป.โท':'#db2777','เปิด/ปิดภาคเรียน':'#1d4ed8','วันหยุด':'#dc2626','สอบ':'#ea580c','กิจกรรม':'#16a34a','ประชุม':'#7c3aed','อื่นๆ':'#64748b'};
 const ANN_ON_CAL = '#0891b2';
@@ -798,7 +804,11 @@ function renderDocs(){
   const cats=['ทั้งหมด',...DOC_CATS];
   $('catChips').innerHTML=cats.map(c=>'<span class="chip'+(c===docCat?' on':'')+'" onclick="docCat=\''+c+'\';renderDocs()">'+c+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</span>').join('');
   const q=$('qDocs').value.trim().toLowerCase(), s=$('sortDocs').value;
-  let list=DB.files.filter(f=>(docCat==='ทั้งหมด'||f.category===docCat)&&(!q||(f.name+' '+f.description+' '+f.uploader).toLowerCase().includes(q)));
+  const fs=$('fSubj'),cur=fs.value;
+  fs.innerHTML='<option value="">📚 ทุกวิชา</option>'+subjects().map(x=>'<option value="'+esc(x)+'">'+esc(x)+' ('+DB.files.filter(f=>f.subject===x).length+')</option>').join('')+'<option value="__none">ไม่ระบุวิชา</option>';
+  fs.value=cur;
+  const sj=fs.value;
+  let list=DB.files.filter(f=>(docCat==='ทั้งหมด'||f.category===docCat)&&(!sj||(sj==='__none'?!f.subject:f.subject===sj))&&(!q||(f.name+' '+f.description+' '+f.uploader+' '+(f.subject||'')).toLowerCase().includes(q)));
   list.sort((a,b)=>s==='az'?a.name.localeCompare(b.name,'th'):s==='old'?a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt));
   $('docList').innerHTML=list.length?list.map(f=>fileItem(f)).join(''):'<div class="empty">ไม่พบเอกสาร</div>';
 }
@@ -807,6 +817,7 @@ function fileItem(f,compact){
   const meta=[f.category,fsize(f.size),f.uploader?'โดย '+f.uploader:'',thDT(f.createdAt)].filter(Boolean).join(' • ');
   const nm=esc(f.name).replace(/'/g,'&#39;');
   return '<div class="item"><div class="fi">'+ficon(f.mimeType,f.name)+'</div><div class="body"><div class="t">'+esc(f.name)+'</div>'+
+    (f.subject?'<div class="m">'+badge('📚 '+f.subject,'#7c3aed')+'</div>':'')+
     (!compact&&f.description?'<div class="m" style="color:var(--ink)">'+esc(f.description)+'</div>':'')+
     '<div class="m">'+esc(meta)+'</div></div><div class="acts">'+
     '<a class="btn sm" href="'+esc(f.url)+'" target="_blank" rel="noopener" onclick="trackOpen(\'open\',this.dataset.n)" data-n="'+esc(f.name)+'">เปิด</a>'+
@@ -816,11 +827,18 @@ function fileItem(f,compact){
 }
 function setUpMode(m){upMode=m;$('upFileBox').style.display=m==='file'?'':'none';$('upLinkBox').style.display=m==='link'?'':'none';
   $('segFile').className='btn'+(m==='file'?'':' ghost');$('segLink').className='btn'+(m==='link'?'':' ghost')}
+function fillSubj(val){
+  const el=$('upSubj');
+  el.innerHTML='<option value="">— ไม่ระบุวิชา —</option>'+subjects().map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="__new">➕ เพิ่มวิชาใหม่...</option>';
+  el.value=val||'';$('upSubjNew').value='';$('upSubjNew').style.display='none';
+}
+function getSubj(){const v=$('upSubj').value;return v==='__new'?$('upSubjNew').value.trim():v}
 function openUpload(){
   $('upTitle').textContent='＋ เพิ่มเอกสาร';$('upId').value='';$('upSeg').style.display='flex';
   ['upFile','upUrl','upName','upDesc'].forEach(i=>$(i).value='');
   $('upBy').value=ME?ME.fullName:'';
   $('upCat').value=docCat!=='ทั้งหมด'?docCat:DOC_CATS[0];
+  fillSubj($('fSubj').value&&$('fSubj').value!=='__none'?$('fSubj').value:'');
   $('upProg').style.display='none';setUpMode('file');openM('mUpload');
 }
 function onPickFile(){const fs=$('upFile').files;if(fs.length===1&&!$('upName').value)$('upName').value=fs[0].name}
@@ -828,12 +846,13 @@ function editFile(id){
   const f=DB.files.find(x=>x.id===id);if(!f)return;
   $('upTitle').textContent='✏️ แก้ไขข้อมูลเอกสาร';$('upId').value=id;$('upSeg').style.display='none';
   $('upFileBox').style.display='none';$('upLinkBox').style.display='none';
-  $('upName').value=f.name;$('upCat').value=f.category;$('upDesc').value=f.description;$('upBy').value=f.uploader;
+  $('upName').value=f.name;$('upCat').value=f.category;$('upDesc').value=f.description;$('upBy').value=f.uploader;fillSubj(f.subject||'');
   $('upProg').style.display='none';openM('mUpload');
 }
 function readB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)})}
 async function doUpload(){
-  const id=$('upId').value, base={category:$('upCat').value,description:$('upDesc').value.trim(),uploader:$('upBy').value.trim()};
+  if($('upSubj').value==='__new'&&!$('upSubjNew').value.trim())return toast('กรุณาพิมพ์ชื่อวิชาใหม่');
+  const id=$('upId').value, base={subject:getSubj(),category:$('upCat').value,description:$('upDesc').value.trim(),uploader:$('upBy').value.trim()};
   try{
     if(id){
       if(!$('upName').value.trim())return toast('กรุณาใส่ชื่อเอกสาร');

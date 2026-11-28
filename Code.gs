@@ -22,7 +22,7 @@ const SESSION_SECONDS = 21600; // 6 ชั่วโมง
 
 const SHEET_NAMES = { files: 'Files', announcements: 'Announcements', calendar: 'Calendar', users: 'Users', logs: 'Logs' };
 const HEADERS = {
-  files: ['id', 'name', 'category', 'description', 'fileId', 'url', 'mimeType', 'size', 'uploader', 'createdAt', 'createdBy'],
+  files: ['id', 'name', 'category', 'description', 'fileId', 'url', 'mimeType', 'size', 'uploader', 'createdAt', 'createdBy', 'subject'],
   announcements: ['id', 'title', 'detail', 'date', 'time', 'location', 'type', 'pinned', 'createdAt', 'createdBy'],
   calendar: ['id', 'title', 'startDate', 'endDate', 'type', 'detail', 'createdAt', 'createdBy'],
   users: ['id', 'email', 'passHash', 'salt', 'firstName', 'lastName', 'fullName', 'school', 'phone', 'line', 'role', 'status', 'createdAt', 'verifiedAt', 'lastLogin'],
@@ -132,8 +132,9 @@ function getFolder_() {
   if (!id) { setup(); return getFolder_(); }
   return DriveApp.getFolderById(id);
 }
-function getSubFolder_(name) {
-  const parent = getFolder_();
+function getSubFolder_(name, parent) {
+  parent = parent || getFolder_();
+  name = String(name || 'อื่นๆ').replace(/[\/\\]/g, '-').trim() || 'อื่นๆ';
   const it = parent.getFoldersByName(name);
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
@@ -453,11 +454,12 @@ function uploadFile(token, obj) {
   const u = requireUser_(token);
   const rec = {
     name: obj.name, category: obj.category || 'อื่นๆ', description: obj.description || '',
-    uploader: obj.uploader || u.fullName, fileId: '', url: '', mimeType: '', size: '', createdBy: u.email
+    uploader: obj.uploader || u.fullName, fileId: '', url: '', mimeType: '', size: '', createdBy: u.email,
+    subject: String(obj.subject || '').trim()
   };
   if (obj.base64) {
     const blob = Utilities.newBlob(Utilities.base64Decode(obj.base64), obj.mimeType || 'application/octet-stream', obj.name);
-    const file = getSubFolder_(rec.category).createFile(blob);
+    const file = getSubFolder_(rec.category, getSubFolder_(rec.subject || 'ทั่วไป (ไม่ระบุวิชา)')).createFile(blob); // ไฟล์เอกสาร/วิชา/หมวด
     try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
     if (rec.description) file.setDescription(rec.description);
     rec.fileId = file.getId(); rec.url = file.getUrl(); rec.mimeType = file.getMimeType(); rec.size = String(file.getSize());
@@ -467,14 +469,14 @@ function uploadFile(token, obj) {
     throw new Error('ไม่พบไฟล์หรือลิงก์');
   }
   saveRecord_('files', rec);
-  log_(u, obj.base64 ? 'อัปโหลดไฟล์' : 'เพิ่มลิงก์เอกสาร', rec.category + ' / ' + rec.name);
+  log_(u, obj.base64 ? 'อัปโหลดไฟล์' : 'เพิ่มลิงก์เอกสาร', (rec.subject ? rec.subject + ' / ' : '') + rec.category + ' / ' + rec.name);
   return rec;
 }
 function updateFileInfo(token, obj) {
   const u = requireUser_(token);
   const rec = getById_('files', obj.id);
   if (!canEdit_(u, rec)) throw new Error('แก้ไขได้เฉพาะเอกสารที่ตนเองเพิ่ม');
-  saveRecord_('files', { id: obj.id, name: obj.name, category: obj.category, description: obj.description, uploader: obj.uploader });
+  saveRecord_('files', { id: obj.id, name: obj.name, category: obj.category, description: obj.description, uploader: obj.uploader, subject: String(obj.subject || '').trim() });
   log_(u, 'แก้ไขเอกสาร', obj.name);
   return true;
 }
