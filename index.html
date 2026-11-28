@@ -193,6 +193,24 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   .tab{padding:9px 10px;font-size:13.5px}
   .stat small{font-size:11px}
 }
+
+/* ===== เมนู: คอม = แท็บ, มือถือ = ปุ่มกดขยาย ===== */
+.navlist{display:flex;gap:4px}
+.navtoggle{display:none}
+@media(max-width:640px){
+  nav{display:block;margin-top:10px;overflow:visible;padding-bottom:10px;position:relative}
+  .navtoggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.16);
+    color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px 14px;font-family:'Prompt';font-size:15px;cursor:pointer}
+  .navico{font-size:20px;line-height:1;transition:transform .2s}
+  nav.open .navico{transform:rotate(90deg)}
+  .navlist{display:none;flex-direction:column;gap:2px;position:absolute;left:0;right:0;top:calc(100% - 6px);z-index:40;
+    background:#fff;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(15,23,42,.25)}
+  nav.open .navlist{display:flex}
+  .navlist .tab{color:var(--ink);text-align:left;border-radius:9px;padding:12px 14px;font-size:15px}
+  .navlist .tab.active{background:var(--pri-soft);color:var(--pri)}
+  .navlist .tab:hover{background:#f1f5f9}
+  body.admin .navlist .tab.admin-only{display:block!important}
+}
 </style>
 </head>
 <body>
@@ -205,13 +223,16 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
     </div>
     <button class="adminbtn" id="userBtn" onclick="onUserBtn()">🔑 เข้าสู่ระบบ / ลงทะเบียน</button>
   </div>
-  <nav>
+  <nav id="nav">
+    <button class="navtoggle" onclick="toggleNav(event)" aria-label="เมนู"><span id="navCur">🏠 หน้าหลัก</span><span class="navico">☰</span></button>
+    <div class="navlist">
     <button class="tab active" data-tab="home">🏠 หน้าหลัก</button>
     <button class="tab" data-tab="docs">📁 คลังเอกสาร</button>
     <button class="tab" data-tab="sched">📢 กำหนดการ / ประกาศ</button>
     <button class="tab" data-tab="cal">📅 ปฏิทินการศึกษา</button>
     <button class="tab admin-only" data-tab="users">👥 ผู้ใช้งาน</button>
     <button class="tab admin-only" data-tab="logs">📜 บันทึกการใช้งาน</button>
+    </div>
   </nav>
 </header>
 
@@ -588,8 +609,12 @@ function ownerName(email){if(!email)return '';const u=USERS.find(x=>x.email===em
 /* ================= เริ่มต้น ================= */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+function toggleNav(e){e.stopPropagation();$('nav').classList.toggle('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('#nav'))$('nav').classList.remove('open')});
+function syncNavCur(){const a=document.querySelector('.tab.active');if(a)$('navCur').textContent=a.textContent.replace(/\s+\d+$/,'').trim()}
 function go(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  $('nav').classList.remove('open');syncNavCur();
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('show',s.id===t));
   if(t==='users')loadUsers();
   if(t==='logs')loadLogs();
