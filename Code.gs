@@ -342,7 +342,10 @@ function resetPassword(email, code, newPass) {
 }
 
 function login(email, pass) {
-  const u = findUser_(email);
+  // พิมพ์ "admin" แทนอีเมลได้ = บัญชีผู้ดูแลหลัก
+  const u = normEmail_(email) === 'admin'
+    ? readAll_('users').filter(function (x) { return x.role === 'admin' && x.status === 'active'; })[0]
+    : findUser_(email);
   if (!u || hash_(String(pass), u.salt) !== u.passHash) {
     log_({ username: String(email || '').slice(0, 60), fullName: '-' }, 'เข้าสู่ระบบไม่สำเร็จ', 'อีเมลหรือรหัสผ่านไม่ถูกต้อง');
     throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');

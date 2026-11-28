@@ -365,7 +365,7 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 <!-- ===== MODALS ===== -->
 <div class="mask" id="mLogin"><div class="modal">
   <h3>🔑 เข้าสู่ระบบ</h3>
-  <label>อีเมล</label><input type="email" id="liEmail" autocomplete="username">
+  <label>อีเมล (ผู้ดูแลพิมพ์ admin ได้)</label><input type="text" id="liEmail" autocomplete="username" autocapitalize="off" inputmode="email">
   <label>รหัสผ่าน</label><input type="password" id="liPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
   <div style="text-align:right;margin-top:6px"><button class="linkbtn" onclick="openForgot()">ลืมรหัสผ่าน?</button></div>
   <div class="mfoot" style="justify-content:space-between">
