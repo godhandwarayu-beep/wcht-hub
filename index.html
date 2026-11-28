@@ -366,7 +366,9 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 <div class="mask" id="mLogin"><div class="modal">
   <h3>🔑 เข้าสู่ระบบ</h3>
   <label>อีเมล (ผู้ดูแลพิมพ์ admin ได้)</label><input type="text" id="liEmail" autocomplete="username" autocapitalize="off" inputmode="email">
-  <label>รหัสผ่าน</label><input type="password" id="liPass" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <label>รหัสผ่าน</label>
+  <div style="position:relative"><input type="password" id="liPass" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="padding-right:48px" onkeydown="if(event.key==='Enter')doLogin()">
+  <button type="button" onclick="const p=$('liPass');p.type=p.type==='password'?'text':'password';this.textContent=p.type==='password'?'👁':'🙈'" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer;padding:6px" aria-label="แสดงรหัสผ่าน">👁</button></div>
   <div style="text-align:right;margin-top:6px"><button class="linkbtn" onclick="openForgot()">ลืมรหัสผ่าน?</button></div>
   <div class="mfoot" style="justify-content:space-between">
     <button class="linkbtn" onclick="openRegister()">ยังไม่มีบัญชี? ลงทะเบียน</button>
@@ -671,7 +673,7 @@ function openOtp(email,purpose){
 }
 function afterLogin(r,msg){setSession(r.token,r.user);closeAll();toast(msg);reload()}
 function doLogin(){
-  const email=$('liEmail').value.trim(),pass=$('liPass').value;
+  const email=$('liEmail').value.trim(),pass=$('liPass').value.trim();
   if(!email||!pass)return toast('กรุณากรอกอีเมลและรหัสผ่าน');
   loading(true,'กำลังเข้าสู่ระบบ...');
   api('login',email,pass).then(r=>{loading(false);afterLogin(r,'ยินดีต้อนรับ '+r.user.fullName)})
@@ -682,11 +684,11 @@ function doLogin(){
 }
 function doRegister(){
   const o={firstName:$('rgFirst').value.trim(),lastName:$('rgLast').value.trim(),school:$('rgSchool').value.trim(),
-    phone:$('rgPhone').value.trim(),line:$('rgLine').value.trim(),email:$('rgEmail').value.trim(),password:$('rgPass').value};
+    phone:$('rgPhone').value.trim(),line:$('rgLine').value.trim(),email:$('rgEmail').value.trim(),password:$('rgPass').value.trim()};
   if(!o.firstName||!o.lastName||!o.school||!o.phone||!o.email)return toast('กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบ');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email))return toast('รูปแบบอีเมลไม่ถูกต้อง');
   if(o.password.length<6)return toast('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร');
-  if(o.password!==$('rgPass2').value)return toast('ยืนยันรหัสผ่านไม่ตรงกัน');
+  if(o.password!==$('rgPass2').value.trim())return toast('ยืนยันรหัสผ่านไม่ตรงกัน');
   loading(true,'กำลังลงทะเบียนและส่ง OTP...');
   api('register',o).then(r=>{loading(false);$('liEmail').value=r.email;openOtp(r.email,'verify')}).catch(e=>{loading(false);toast(errMsg(e))});
 }
