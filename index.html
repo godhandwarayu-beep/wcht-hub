@@ -103,7 +103,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 .cal .d.today .n{background:var(--pri);color:#fff;border-radius:50%}
 .cal .d.sel{outline:2px solid var(--pri2);outline-offset:-2px}
 .cal .n{width:26px;height:26px;display:grid;place-items:center;font-size:14px;font-family:'Prompt'}
-.ev{font-size:11.5px;border-radius:5px;padding:1px 5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.ev{font-size:11.5px;line-height:1.3;border-radius:5px;padding:2px 5px;margin-top:2px;color:#fff;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .more{font-size:11px;color:var(--muted);margin-top:2px}
 @media(max-width:620px){.cal .d{min-height:62px}.ev{font-size:0;height:6px;padding:0}.more{display:none}}
 .legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;font-size:14px}
@@ -846,9 +846,9 @@ function viewAnn(id){
 
 /* ================= ปฏิทินการศึกษา ================= */
 function itemsOn(ds){
-  const ev=DB.calendar.filter(x=>x.startDate<=ds&&(x.endDate||x.startDate)>=ds).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:rangeTxt(x.startDate,x.endDate),start:x.startDate}));
+  const ev=DB.calendar.filter(x=>x.startDate<=ds&&(x.endDate||x.startDate)>=ds).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:(x.type==='เรียน ป.โท'||/ED5\d\d/.test(x.title))&&x.detail?x.detail.split('\n').slice(0,2).join(' • '):rangeTxt(x.startDate,x.endDate),start:x.startDate}));
   const an=DB.announcements.filter(x=>x.date===ds).map(x=>({k:'ann',id:x.id,title:x.title,color:ANN_ON_CAL,type:x.type,sub:[x.time,x.location].filter(Boolean).join(' • '),start:x.date}));
-  return ev.concat(an);
+  return ev.concat(an).sort((a,b)=>a.title.localeCompare(b.title,'th'));
 }
 function renderCal(){
   $('calTitle').textContent=TH_M[calM]+' '+(calY+543);
@@ -871,9 +871,9 @@ function renderCal(){
     $('showMonthBtn').style.display='';
   }else{
     const ms=iso(new Date(calY,calM,1)),me=iso(new Date(calY,calM+1,0));
-    const ev=DB.calendar.filter(x=>x.startDate<=me&&(x.endDate||x.startDate)>=ms).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:rangeTxt(x.startDate,x.endDate),start:x.startDate}));
+    const ev=DB.calendar.filter(x=>x.startDate<=me&&(x.endDate||x.startDate)>=ms).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:(x.type==='เรียน ป.โท'||/ED5\d\d/.test(x.title))&&x.detail?x.detail.split('\n').slice(0,2).join(' • '):rangeTxt(x.startDate,x.endDate),start:x.startDate}));
     const an=DB.announcements.filter(x=>x.date>=ms&&x.date<=me).map(x=>({k:'ann',id:x.id,title:x.title,color:ANN_ON_CAL,type:x.type,sub:thDate(x.date,true)+(x.time?' • '+x.time:''),start:x.date}));
-    items=ev.concat(an).sort((a,b)=>a.start.localeCompare(b.start));
+    items=ev.concat(an).sort((a,b)=>a.start.localeCompare(b.start)||a.title.localeCompare(b.title,'th'));
     $('dayTitle').textContent='รายการในเดือน'+TH_M[calM]+' '+(calY+543);
     $('showMonthBtn').style.display='none';
   }

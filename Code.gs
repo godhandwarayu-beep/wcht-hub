@@ -532,28 +532,48 @@ function deleteEvent(token, id) {
   return true;
 }
 
-/* ================= นำเข้าตารางเรียน ป.โท (M.Ed.) 2/2569 — รันแล้ว ไม่ต้องรันซ้ำ ================= */
-function importStudySchedule() {
-  const g1 = { name: 'กลุ่ม 69GB (ทุน)',
-    am: 'ED511 หลักการและทฤษฎีการบริหารการศึกษา — ดร.สุรพล ทับทิมหิน',
-    pm: 'ED534 การบริหารงานวิชาการ — ดร.ชุติภา บุตรดีวงษ์',
-    dates: ['2026-11-28','2026-12-05','2026-12-12','2026-12-19','2027-01-09','2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20'],
-    exam: '2027-02-27' };
-  const g2 = { name: 'กลุ่ม 69GB',
-    am: 'ED513 นโยบายและการวางแผนการศึกษา — ดร.ธีร์ ภวังคนันท์',
-    pm: 'ED512 ภาวะผู้นำกับการบริหารจัดการการศึกษา — ดร.บุญจักรวาล รอดบำเรอ',
-    dates: ['2026-11-29','2026-12-06','2026-12-13','2026-12-20','2027-01-10','2027-01-17','2027-01-24','2027-01-31','2027-02-07','2027-02-14','2027-02-21'],
-    exam: '2027-02-28' };
-  const existing = readAll_('calendar').map(function (e) { return e.startDate + '|' + e.title; });
+/* ================= ตารางเรียน ป.โท (M.Ed.) 2/2569 =================
+ * rebuildStudySchedule: ลบรายการ ป.โท เดิม แล้วสร้างใหม่แยกเช้า/บ่าย พร้อมชื่อวิชาและผู้สอน (รันซ้ำได้)
+ */
+function rebuildStudySchedule() {
+  const groups = [
+    { name: 'กลุ่ม 69GB (ทุน)',
+      subjects: [
+        { time: '08.00–12.00', start: '08.00', code: 'ED511', title: 'หลักการและทฤษฎีการบริหารการศึกษา', teacher: 'ดร.สุรพล ทับทิมหิน' },
+        { time: '13.00–17.00', start: '13.00', code: 'ED534', title: 'การบริหารงานวิชาการ', teacher: 'ดร.ชุติภา บุตรดีวงษ์' }],
+      dates: ['2026-11-28','2026-12-05','2026-12-12','2026-12-19','2027-01-09','2027-01-16','2027-01-23','2027-01-30','2027-02-06','2027-02-13','2027-02-20'],
+      exam: '2027-02-27' },
+    { name: 'กลุ่ม 69GB',
+      subjects: [
+        { time: '08.00–12.00', start: '08.00', code: 'ED513', title: 'นโยบายและการวางแผนการศึกษา', teacher: 'ดร.ธีร์ ภวังคนันท์' },
+        { time: '13.00–17.00', start: '13.00', code: 'ED512', title: 'ภาวะผู้นำกับการบริหารจัดการการศึกษา', teacher: 'ดร.บุญจักรวาล รอดบำเรอ' }],
+      dates: ['2026-11-29','2026-12-06','2026-12-13','2026-12-20','2027-01-10','2027-01-17','2027-01-24','2027-01-31','2027-02-07','2027-02-14','2027-02-21'],
+      exam: '2027-02-28' }
+  ];
+  // ลบของเดิม
+  const sh = getSheet_('calendar');
+  const head = headOf_(sh);
+  const iType = head.indexOf('type'), iTitle = head.indexOf('title');
+  const vals = sh.getDataRange().getValues();
+  for (let r = vals.length - 1; r >= 1; r--) {
+    const t = String(vals[r][iType]), ti = String(vals[r][iTitle]);
+    if (t === 'เรียน ป.โท' || ti.indexOf('สอบ ป.โท') === 0 || / ED5\d\d /.test(' ' + ti + ' ') && (t === 'สอบ' || t === 'เรียน ป.โท')) sh.deleteRow(r + 1);
+  }
+  // สร้างใหม่
   let n = 0;
-  [g1, g2].forEach(function (g) {
-    const detail = 'ป.โท M.Ed. บริหารการศึกษา สถาบันรัชต์ภาคย์ (' + g.name + ')\n08.00–12.00 น.  ' + g.am + '\n13.00–17.00 น.  ' + g.pm;
+  groups.forEach(function (g) {
     g.dates.forEach(function (d, i) {
-      const title = 'เรียน ป.โท ครั้งที่ ' + (i + 1) + ' (' + g.am.slice(0, 5) + ' / ' + g.pm.slice(0, 5) + ')';
-      if (existing.indexOf(d + '|' + title) < 0) { saveRecord_('calendar', { title: title, startDate: d, endDate: d, type: 'เรียน ป.โท', detail: detail, createdBy: '' }); n++; }
+      g.subjects.forEach(function (s) {
+        saveRecord_('calendar', { title: s.start + ' ' + s.code + ' ' + s.title, startDate: d, endDate: d, type: 'เรียน ป.โท',
+          detail: 'ครั้งที่ ' + (i + 1) + ' • เวลา ' + s.time + ' น.\nผู้สอน: ' + s.teacher + '\nป.โท M.Ed. บริหารการศึกษา สถาบันรัชต์ภาคย์ (' + g.name + ')', createdBy: '' });
+        n++;
+      });
     });
-    const et = 'สอบ ป.โท ' + g.am.slice(0, 5) + ' / ' + g.pm.slice(0, 5);
-    if (existing.indexOf(g.exam + '|' + et) < 0) { saveRecord_('calendar', { title: et, startDate: g.exam, endDate: g.exam, type: 'สอบ', detail: detail, createdBy: '' }); n++; }
+    g.subjects.forEach(function (s) {
+      saveRecord_('calendar', { title: s.start + ' สอบ ' + s.code + ' ' + s.title, startDate: g.exam, endDate: g.exam, type: 'สอบ',
+        detail: 'สอบปลายภาค • เวลา ' + s.time + ' น.\nผู้สอน: ' + s.teacher + '\nป.โท M.Ed. บริหารการศึกษา สถาบันรัชต์ภาคย์ (' + g.name + ')', createdBy: '' });
+      n++;
+    });
   });
-  Logger.log('เพิ่มรายการตารางเรียน ' + n + ' รายการ');
+  Logger.log('สร้างตารางเรียนใหม่ ' + n + ' รายการ');
 }
