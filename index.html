@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ศูนย์กลางเอกสารและปฏิทิน</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +22,7 @@ h1,h2,h3,.tab,.btn{font-family:'Prompt',sans-serif}
 a{color:var(--pri)}
 header{background:linear-gradient(120deg,#1e3a8a,#2563eb 60%,#38bdf8);color:#fff;padding:18px 20px 0}
 .top{max-width:1200px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:28px}
+.logo{width:64px;height:64px;border-radius:50%;background:#fff;padding:2px;object-fit:contain;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .top h1{margin:0;font-size:22px;font-weight:600;line-height:1.25}
 .top .sub{opacity:.9;font-size:14px}
 .top .grow{flex:1;min-width:200px}
@@ -110,7 +113,7 @@ label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
 <div id="demoBar" class="demo" style="display:none">โหมดตัวอย่าง (ยังไม่ได้เชื่อมกับ Google Apps Script) — รหัสผู้ดูแลทดลอง: admin1234</div>
 <header>
   <div class="top">
-    <div class="logo">📚</div>
+    <img class="logo" src="logo.png" alt="ตราโปรแกรม">
     <div class="grow">
       <h1 id="appName">ศูนย์กลางเอกสารและปฏิทิน โรงเรียนวัดเชิงท่า</h1>
       <div class="sub" id="subLine"></div>
