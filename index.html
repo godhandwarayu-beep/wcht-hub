@@ -211,6 +211,9 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   .navlist .tab:hover{background:#f1f5f9}
   body.admin .navlist .tab.admin-only{display:block!important}
 }
+
+.catsel{display:none}
+@media(max-width:640px){.catsel{display:block}#catChips{display:none}}
 </style>
 </head>
 <body>
@@ -275,6 +278,7 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
       <div class="toolbar">
         <input id="qDocs" placeholder="🔍 ค้นหาชื่อเอกสาร หรือคำอธิบาย..." oninput="renderDocs()">
         <select id="fSubj" onchange="renderDocs()"></select>
+        <select id="fCat" class="catsel" onchange="docCat=this.value;renderDocs()"></select>
         <select id="sortDocs" onchange="renderDocs()">
           <option value="new">ใหม่ล่าสุด</option><option value="old">เก่าสุด</option><option value="az">ชื่อ ก-ฮ</option>
         </select>
@@ -827,6 +831,7 @@ function renderHome(){
 function renderDocs(){
   const counts={};DB.files.forEach(f=>counts[f.category]=(counts[f.category]||0)+1);
   const cats=['ทั้งหมด',...DOC_CATS];
+  $('fCat').innerHTML=cats.map(c=>'<option value="'+c+'"'+(c===docCat?' selected':'')+'>'+(c==='ทั้งหมด'?'📂 ทุกหมวด':c)+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</option>').join('');
   $('catChips').innerHTML=cats.map(c=>'<span class="chip'+(c===docCat?' on':'')+'" onclick="docCat=\''+c+'\';renderDocs()">'+c+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</span>').join('');
   const q=$('qDocs').value.trim().toLowerCase(), s=$('sortDocs').value;
   const fs=$('fSubj'),cur=fs.value;
