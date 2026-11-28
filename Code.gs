@@ -478,7 +478,7 @@ function getInitialData(token) {
     files: d.files, announcements: d.announcements, calendar: d.calendar,
     // ลิงก์กลุ่มไลน์ให้เฉพาะผู้ที่เข้าสู่ระบบแล้ว
     lineGroups: (d.lineGroups || []).map(function (g) {
-      return { id: g.id, name: g.name, subject: g.subject, note: g.note, order: g.order, url: u ? g.url : '' };
+      return { id: g.id, name: g.name, subject: g.subject, note: g.note, order: g.order, url: u ? g.url : '', createdBy: u ? g.createdBy : '' };
     })
   };
 }
@@ -551,9 +551,10 @@ function deleteAnnouncement(token, id) {
   return true;
 }
 
-/* ================= กลุ่มไลน์วิชาเรียน (ผู้ดูแลจัดการ) ================= */
+/* ================= กลุ่มไลน์วิชาเรียน (สมาชิกทุกคนเพิ่มได้ / แก้-ลบได้เฉพาะของตัวเอง ผู้ดูแลได้ทั้งหมด) ================= */
 function saveLineGroup(token, obj) {
-  const a = requireAdmin_(token);
+  const a = requireUser_(token);
+  if (obj.id && !canEdit_(a, getById_('lineGroups', obj.id))) throw new Error('แก้ไขได้เฉพาะกลุ่มที่ตนเองเพิ่ม');
   if (!obj.name || !String(obj.name).trim()) throw new Error('กรุณาใส่ชื่อกลุ่ม');
   if (!/^https:\/\/\S+$/.test(String(obj.url || '').trim())) throw new Error('ลิงก์ต้องขึ้นต้นด้วย https:// (เช่น https://line.me/R/ti/g/...)');
   const rec = { id: obj.id || undefined, name: String(obj.name).trim(), subject: String(obj.subject || '').trim(),
@@ -564,8 +565,9 @@ function saveLineGroup(token, obj) {
   return rec;
 }
 function deleteLineGroup(token, id) {
-  const a = requireAdmin_(token);
+  const a = requireUser_(token);
   const rec = getById_('lineGroups', id);
+  if (!canEdit_(a, rec)) throw new Error('ลบได้เฉพาะกลุ่มที่ตนเองเพิ่ม');
   deleteRecord_('lineGroups', id);
   log_(a, 'ลบกลุ่มไลน์', rec ? rec.name : id);
   return true;

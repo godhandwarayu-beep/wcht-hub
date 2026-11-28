@@ -342,7 +342,7 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   <section id="line">
     <div class="card">
       <div class="head"><h2>💬 กลุ่มไลน์วิชาเรียน</h2>
-        <button class="btn admin-only" onclick="openLine()">＋ เพิ่มกลุ่มไลน์</button></div>
+        <button class="btn auth-only" onclick="openLine()">＋ เพิ่มกลุ่มไลน์</button></div>
       <div id="lineLoginNote" class="note" style="display:none;margin:0 0 12px">🔒 <b>เข้าสู่ระบบ</b>ก่อน จึงจะเห็นปุ่มเข้ากลุ่มไลน์ <button class="linkbtn" onclick="openLogin()">เข้าสู่ระบบ</button></div>
       <div class="linegrid" id="lineList"></div>
     </div>
@@ -1088,8 +1088,8 @@ function renderLine(){
     (g.note?'<div class="ln-note">'+esc(g.note)+'</div>':'')+
     (g.url?'<a class="btn-line" href="'+esc(g.url)+'" target="_blank" rel="noopener" onclick="trackOpen(\'line\',this.dataset.n)" data-n="'+esc(g.name)+'">💬 เข้ากลุ่มไลน์</a>'
       :'<button class="btn-line off" onclick="openLogin()">🔒 เข้าสู่ระบบเพื่อเข้ากลุ่ม</button>')+
-    (isAdmin()?'<button class="btn ghost sm" onclick="openLine(\''+g.id+'\')">แก้ไข</button>':'')+'</div>').join('')
-    :'<div class="empty" style="grid-column:1/-1">ยังไม่มีกลุ่มไลน์'+(isAdmin()?' — กด "＋ เพิ่มกลุ่มไลน์"':'')+'</div>';
+    (canEdit(g)?'<button class="btn ghost sm" onclick="openLine(\''+g.id+'\')">แก้ไข</button>':'')+'</div>').join('')
+    :'<div class="empty" style="grid-column:1/-1">ยังไม่มีกลุ่มไลน์'+(ME?' — กด "＋ เพิ่มกลุ่มไลน์"':'')+'</div>';
 }
 function openLine(id){
   const g=id?(DB.lineGroups||[]).find(x=>x.id===id):null;
