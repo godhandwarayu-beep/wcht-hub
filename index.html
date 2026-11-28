@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์กลางเอกสารและปฏิทิน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#fff; --ink:#1e293b; --muted:#64748b; --line:#e2e8f0;
+  --pri:#1d4ed8; --pri2:#3b82f6; --pri-soft:#e0e9ff;
+  --ok:#16a34a; --warn:#f59e0b; --bad:#dc2626;
+  --r:14px; --sh:0 2px 10px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Sarabun',sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+h1,h2,h3,.tab,.btn{font-family:'Prompt',sans-serif}
+a{color:var(--pri)}
+header{background:linear-gradient(120deg,#1e3a8a,#2563eb 60%,#38bdf8);color:#fff;padding:18px 20px 0}
+.top{max-width:1200px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:28px}
+.top h1{margin:0;font-size:22px;font-weight:600;line-height:1.25}
+.top .sub{opacity:.9;font-size:14px}
+.top .grow{flex:1;min-width:200px}
+.adminbtn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 16px;cursor:pointer;font-family:'Prompt';font-size:14px}
+.adminbtn.on{background:#fbbf24;color:#422006;border-color:#fbbf24}
+nav{max-width:1200px;margin:14px auto 0;display:flex;gap:4px;overflow-x:auto}
+.tab{background:none;border:0;color:#dbeafe;padding:12px 18px;font-size:15px;cursor:pointer;border-radius:12px 12px 0 0;white-space:nowrap}
+.tab.active{background:var(--bg);color:var(--pri);font-weight:600}
+main{max-width:1200px;margin:auto;padding:22px 16px 60px}
+section{display:none} section.show{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;border:1px solid var(--line)}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:1.3fr 1fr}
+@media(max-width:860px){.g3,.g2{grid-template-columns:1fr}}
+.stat{display:flex;gap:14px;align-items:center}
+.stat .ic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;font-size:24px}
+.stat b{font-size:26px;font-family:'Prompt'} .stat small{color:var(--muted);display:block}
+.head{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.head h2{margin:0;font-size:19px;flex:1}
+.btn{border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-size:14px;background:var(--pri);color:#fff}
+.btn:hover{background:var(--pri2)}
+.btn.ghost{background:var(--pri-soft);color:var(--pri)}
+.btn.red{background:#fee2e2;color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.admin-only{display:none!important} body.admin .admin-only{display:inline-flex!important}
+body.admin .admin-only.blk{display:block!important}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:80px;resize:vertical}
+label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{flex:1;min-width:200px}
+.toolbar select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.item .fi{font-size:30px;line-height:1}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:600;word-break:break-word}
+.item .m{color:var(--muted);font-size:13.5px;margin-top:2px}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;font-family:'Prompt';margin-right:4px}
+.datebox{min-width:62px;text-align:center;border-radius:12px;background:var(--pri-soft);color:var(--pri);padding:6px 4px;font-family:'Prompt'}
+.datebox b{display:block;font-size:22px;line-height:1.1} .datebox small{font-size:12px}
+.past{opacity:.55}
+.count{font-size:12.5px;font-family:'Prompt';color:var(--ok);font-weight:600}
+.count.today{color:var(--bad)}
+.empty{color:var(--muted);text-align:center;padding:26px}
+.pin{border-left:5px solid var(--warn);background:#fffbeb}
+/* calendar */
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.calhead h2{margin:0;flex:1;font-size:20px;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.cal .dw{background:#eef2ff;text-align:center;padding:8px 2px;font-family:'Prompt';font-size:14px;color:var(--pri)}
+.cal .dw.sun{color:var(--bad)} .cal .dw.sat{color:#7c3aed}
+.cal .d{min-height:96px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;cursor:pointer;position:relative}
+.cal .d:nth-child(7n+1){border-left:0}
+.cal .d.out{background:#f8fafc;color:#cbd5e1}
+.cal .d.today .n{background:var(--pri);color:#fff;border-radius:50%}
+.cal .d.sel{outline:2px solid var(--pri2);outline-offset:-2px}
+.cal .n{width:26px;height:26px;display:grid;place-items:center;font-size:14px;font-family:'Prompt'}
+.ev{font-size:11.5px;border-radius:5px;padding:1px 5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.more{font-size:11px;color:var(--muted);margin-top:2px}
+@media(max-width:620px){.cal .d{min-height:62px}.ev{font-size:0;height:6px;padding:0}.more{display:none}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;font-size:14px}
+.legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mask.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px}
+.modal h3{margin:0 0 6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{flex:1}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 20px;border-radius:10px;z-index:99;display:none;font-family:'Prompt';font-size:14px}
+.loading{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;place-items:center;z-index:98;font-family:'Prompt';color:var(--pri)}
+.loading.show{display:grid}
+.spin{width:38px;height:38px;border:4px solid var(--pri-soft);border-top-color:var(--pri);border-radius:50%;animation:s 1s linear infinite;margin:0 auto 8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.demo{background:#fef3c7;color:#92400e;text-align:center;font-size:13.5px;padding:6px}
+.progress{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px;display:none}
+.progress div{height:100%;width:0;background:var(--pri2);transition:width .2s}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo" style="display:none">โหมดตัวอย่าง (ยังไม่ได้เชื่อมกับ Google Apps Script) — รหัสผู้ดูแลทดลอง: admin1234</div>
+<header>
+  <div class="top">
+    <div class="logo">📚</div>
+    <div class="grow">
+      <h1 id="appName">ศูนย์กลางเอกสารและปฏิทิน โรงเรียนวัดเชิงท่า</h1>
+      <div class="sub" id="subLine"></div>
+    </div>
+    <button class="adminbtn" id="adminBtn" onclick="toggleAdmin()">🔒 ผู้ดูแลระบบ</button>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="home">🏠 หน้าหลัก</button>
+    <button class="tab" data-tab="docs">📁 คลังเอกสาร</button>
+    <button class="tab" data-tab="sched">📢 กำหนดการ / ประกาศ</button>
+    <button class="tab" data-tab="cal">📅 ปฏิทินการศึกษา</button>
+  </nav>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="home" class="show">
+    <div class="grid g3" style="margin-bottom:16px">
+      <div class="card stat"><div class="ic" style="background:#dbeafe">📁</div><div><b id="stFiles">0</b><small>เอกสารในคลัง</small></div></div>
+      <div class="card stat"><div class="ic" style="background:#fef3c7">📢</div><div><b id="stUp">0</b><small>กำหนดการที่กำลังจะถึง</small></div></div>
+      <div class="card stat"><div class="ic" style="background:#dcfce7">📅</div><div><b id="stMonth">0</b><small>กิจกรรมในเดือนนี้</small></div></div>
+    </div>
+    <div id="pinned"></div>
+    <div class="grid g2">
+      <div class="card">
+        <div class="head"><h2>⏰ กำลังจะมาถึง</h2><button class="btn ghost sm" onclick="go('sched')">ดูทั้งหมด</button></div>
+        <div class="list" id="homeUpcoming"></div>
+      </div>
+      <div class="card">
+        <div class="head"><h2>🆕 เอกสารล่าสุด</h2><button class="btn ghost sm" onclick="go('docs')">ดูทั้งหมด</button></div>
+        <div class="list" id="homeFiles"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCS -->
+  <section id="docs">
+    <div class="card">
+      <div class="head"><h2>📁 คลังเอกสารแชร์</h2>
+        <button class="btn admin-only" onclick="openUpload()">＋ เพิ่มเอกสาร</button></div>
+      <div class="toolbar">
+        <input id="qDocs" placeholder="🔍 ค้นหาชื่อเอกสาร หรือคำอธิบาย..." oninput="renderDocs()">
+        <select id="sortDocs" onchange="renderDocs()">
+          <option value="new">ใหม่ล่าสุด</option><option value="old">เก่าสุด</option><option value="az">ชื่อ ก-ฮ</option>
+        </select>
+      </div>
+      <div class="chips" id="catChips"></div>
+      <div class="list" id="docList"></div>
+    </div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section id="sched">
+    <div class="card">
+      <div class="head"><h2>📢 กำหนดการ และประกาศ</h2>
+        <button class="btn admin-only" onclick="openAnn()">＋ เพิ่มกำหนดการ</button></div>
+      <div class="toolbar">
+        <input id="qAnn" placeholder="🔍 ค้นหากำหนดการ..." oninput="renderSched()">
+        <select id="fAnnType" onchange="renderSched()"></select>
+        <select id="fAnnTime" onchange="renderSched()">
+          <option value="up">ที่กำลังจะถึง</option><option value="past">ผ่านมาแล้ว</option><option value="all">ทั้งหมด</option>
+        </select>
+      </div>
+      <div class="list" id="annList"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="cal">
+    <div class="card">
+      <div class="calhead">
+        <button class="btn ghost" onclick="moveMonth(-1)">◀</button>
+        <button class="btn ghost sm" onclick="goToday()">วันนี้</button>
+        <h2 id="calTitle"></h2>
+        <button class="btn admin-only" onclick="openEvent()">＋ เพิ่มกิจกรรม</button>
+        <button class="btn ghost" onclick="moveMonth(1)">▶</button>
+      </div>
+      <div class="cal" id="calGrid"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="head"><h2 id="dayTitle">รายการในเดือนนี้</h2>
+        <button class="btn ghost sm" id="showMonthBtn" style="display:none" onclick="selDate=null;renderCal()">แสดงทั้งเดือน</button></div>
+      <div class="list" id="calList"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODALS -->
+<div class="mask" id="mLogin"><div class="modal">
+  <h3>🔒 เข้าสู่ระบบผู้ดูแล</h3>
+  <label>รหัสผ่าน</label><input type="password" id="pass" onkeydown="if(event.key==='Enter')doLogin()">
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mLogin')">ยกเลิก</button><button class="btn" onclick="doLogin()">เข้าสู่ระบบ</button></div>
+</div></div>
+
+<div class="mask" id="mAdmin"><div class="modal">
+  <h3>⚙️ เมนูผู้ดูแล</h3>
+  <label>เปลี่ยนรหัสผ่านใหม่</label><input type="password" id="newPass" placeholder="อย่างน้อย 4 ตัวอักษร">
+  <div class="mfoot">
+    <button class="btn red" onclick="doLogout()">ออกจากระบบ</button>
+    <span style="flex:1"></span>
+    <button class="btn ghost" onclick="closeM('mAdmin')">ปิด</button>
+    <button class="btn" onclick="doChangePass()">บันทึกรหัส</button>
+  </div>
+</div></div>
+
+<div class="mask" id="mUpload"><div class="modal">
+  <h3 id="upTitle">＋ เพิ่มเอกสาร</h3>
+  <input type="hidden" id="upId">
+  <div class="seg" id="upSeg">
+    <button class="btn" id="segFile" onclick="setUpMode('file')">📤 อัปโหลดไฟล์</button>
+    <button class="btn ghost" id="segLink" onclick="setUpMode('link')">🔗 แนบลิงก์</button>
+  </div>
+  <div id="upFileBox"><label>เลือกไฟล์ (สูงสุด 20 MB ต่อไฟล์ เลือกได้หลายไฟล์)</label><input type="file" id="upFile" multiple onchange="onPickFile()"></div>
+  <div id="upLinkBox" style="display:none"><label>ลิงก์ (Google Docs/Sheets/Drive ฯลฯ)</label><input id="upUrl" placeholder="https://..."></div>
+  <label>ชื่อเอกสาร</label><input id="upName" placeholder="ถ้าเลือกหลายไฟล์ จะใช้ชื่อไฟล์เดิม">
+  <label>หมวดหมู่</label><select id="upCat"></select>
+  <label>คำอธิบาย</label><textarea id="upDesc" placeholder="เช่น ใช้สำหรับ..., ส่งภายในวันที่..."></textarea>
+  <label>ผู้เพิ่มเอกสาร</label><input id="upBy" placeholder="ชื่อครู / ฝ่ายงาน">
+  <div class="progress" id="upProg"><div></div></div>
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mUpload')">ยกเลิก</button><button class="btn" onclick="doUpload()">บันทึก</button></div>
+</div></div>
+
+<div class="mask" id="mAnn"><div class="modal">
+  <h3 id="annTitle">＋ เพิ่มกำหนดการ</h3>
+  <input type="hidden" id="anId">
+  <label>หัวข้อ</label><input id="anTitle" placeholder="เช่น ประชุมครูประจำเดือน">
+  <div class="row2">
+    <div><label>วันที่</label><input type="date" id="anDate"></div>
+    <div><label>เวลา</label><input id="anTime" placeholder="เช่น 13.00 - 16.00 น."></div>
+  </div>
+  <div class="row2">
+    <div><label>สถานที่</label><input id="anLoc" placeholder="เช่น ห้องประชุม"></div>
+    <div><label>ประเภท</label><select id="anType"></select></div>
+  </div>
+  <label>รายละเอียด</label><textarea id="anDetail"></textarea>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="anPin" style="width:auto"> 📌 ปักหมุดไว้ที่หน้าหลัก</label>
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mAnn')">ยกเลิก</button><button class="btn" onclick="doSaveAnn()">บันทึก</button></div>
+</div></div>
+
+<div class="mask" id="mEvent"><div class="modal">
+  <h3 id="evTitleH">＋ เพิ่มกิจกรรมในปฏิทิน</h3>
+  <input type="hidden" id="evId">
+  <label>ชื่อกิจกรรม</label><input id="evTitle" placeholder="เช่น สอบกลางภาค ภาคเรียนที่ 2">
+  <div class="row2">
+    <div><label>วันเริ่ม</label><input type="date" id="evStart"></div>
+    <div><label>วันสิ้นสุด</label><input type="date" id="evEnd"></div>
+  </div>
+  <label>ประเภท</label><select id="evType"></select>
+  <label>รายละเอียด</label><textarea id="evDetail"></textarea>
+  <div class="mfoot"><button class="btn ghost" onclick="closeM('mEvent')">ยกเลิก</button><button class="btn" onclick="doSaveEvent()">บันทึก</button></div>
+</div></div>
+
+<div class="mask" id="mView"><div class="modal">
+  <div id="viewBody"></div>
+  <div class="mfoot" id="viewFoot"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<div class="loading" id="loading"><div><div class="spin"></div><span id="loadTxt">กำลังโหลด...</span></div></div>
+
+<script>
+/* ================= ค่าคงที่ ================= */
+const DOC_CATS = ['คำสั่ง/ประกาศ','หนังสือราชการ','แบบฟอร์ม','แผนงาน/โครงการ','รายงาน','หลักสูตร/สื่อการสอน','อื่นๆ'];
+const ANN_TYPES = {'ประชุม':'#2563eb','กิจกรรม':'#16a34a','อบรม/สัมมนา':'#7c3aed','ประกาศ':'#0891b2','ด่วน':'#dc2626'};
+const EV_TYPES = {'เรียน ป.โท':'#db2777','เปิด/ปิดภาคเรียน':'#1d4ed8','วันหยุด':'#dc2626','สอบ':'#ea580c','กิจกรรม':'#16a34a','ประชุม':'#7c3aed','อื่นๆ':'#64748b'};
+const ANN_ON_CAL = '#0891b2';
+const TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_D = ['อา','จ','อ','พ','พฤ','ศ','ส'];
+const TH_DL = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const MAX_MB = 20;
+
+let DB = {files:[],announcements:[],calendar:[]};
+let token = sessionStorageGet('hubToken');
+let docCat = 'ทั้งหมด';
+let calY, calM, selDate = null;
+let upMode = 'file';
+
+/* ================= ตั้งค่า API =================
+   วาง URL เว็บแอป Apps Script (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ' '
+   ถ้าเว้นว่างไว้ หน้าเว็บจะทำงานในโหมดตัวอย่าง */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxOUe21fU7MJWn2xcj3KdpvWscVh4qqjIwARpvkNvDz9C6SgvkwEnm_E1wZ_41qf2AU1g/exec';
+
+const IS_GAS = !!API_URL;
+async function api(fn, ...args){
+  if (!IS_GAS) return Demo[fn](...args);
+  const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action:fn,args})});
+  if (!r.ok) throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+r.status+')');
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+
+/* ================= Utils ================= */
+function sessionStorageGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function sessionStorageSet(k,v){try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pd(s){if(!s)return null;const p=String(s).slice(0,10).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function today0(){const d=new Date();d.setHours(0,0,0,0);return d}
+function thDate(s,long){const d=pd(s);if(!d)return '';return d.getDate()+' '+(long?TH_M:TH_MS)[d.getMonth()]+' '+(d.getFullYear()+543)}
+function thDT(s){if(!s)return '';const d=pd(s);return thDate(s)+(String(s).length>10?' '+String(s).slice(11,16)+' น.':'')}
+function rangeTxt(a,b){if(!b||a===b)return thDate(a,true);const x=pd(a),y=pd(b);
+  if(x.getMonth()===y.getMonth()&&x.getFullYear()===y.getFullYear())return x.getDate()+' - '+y.getDate()+' '+TH_M[x.getMonth()]+' '+(x.getFullYear()+543);
+  return thDate(a)+' - '+thDate(b)}
+function daysTo(s){return Math.round((pd(s)-today0())/86400000)}
+function countTxt(s){const n=daysTo(s);if(n===0)return '<span class="count today">● วันนี้</span>';if(n===1)return '<span class="count">พรุ่งนี้</span>';if(n>1)return '<span class="count">อีก '+n+' วัน</span>';return ''}
+function fsize(b){b=+b;if(!b)return '';if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(0)+' KB';return (b/1048576).toFixed(1)+' MB'}
+function ficon(m,n){m=m||'';n=(n||'').toLowerCase();
+  if(m==='link')return '🔗';
+  if(m.includes('pdf')||n.endsWith('.pdf'))return '📕';
+  if(m.includes('word')||m.includes('document')||/\.docx?$/.test(n))return '📘';
+  if(m.includes('sheet')||m.includes('excel')||/\.xlsx?$|\.csv$/.test(n))return '📗';
+  if(m.includes('presentation')||m.includes('powerpoint')||/\.pptx?$/.test(n))return '📙';
+  if(m.startsWith('image'))return '🖼️';
+  if(m.startsWith('video'))return '🎬';
+  if(m.includes('zip')||m.includes('rar'))return '🗜️';
+  return '📄'}
+function badge(t,c){return '<span class="badge" style="background:'+c+'1a;color:'+c+'">'+esc(t)+'</span>'}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+function loading(on,txt){$('loading').classList.toggle('show',on);if(txt)$('loadTxt').textContent=txt}
+function openM(id){$(id).classList.add('show')}
+function closeM(id){$(id).classList.remove('show')}
+function errMsg(e){return (e&&e.message)?e.message.replace(/^Exception:\s*/,''):String(e)}
+function academicYear(){const d=new Date();const be=d.getFullYear()+543;return (d.getMonth()+1>=5)?be:be-1}
+function fillSelect(el,arr,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+arr.map(x=>'<option>'+esc(x)+'</option>').join('')}
+
+/* ================= เริ่มต้น ================= */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+function go(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('show',s.id===t));
+  window.scrollTo(0,0);
+}
+function init(){
+  if(!IS_GAS)$('demoBar').style.display='block';
+  const t=new Date();calY=t.getFullYear();calM=t.getMonth();
+  $('subLine').textContent='ปีการศึกษา '+academicYear()+' • วัน'+TH_DL[t.getDay()]+'ที่ '+thDate(iso(t),true);
+  fillSelect($('upCat'),DOC_CATS);
+  fillSelect($('anType'),Object.keys(ANN_TYPES));
+  fillSelect($('fAnnType'),Object.keys(ANN_TYPES),'ทุกประเภท');
+  fillSelect($('evType'),Object.keys(EV_TYPES));
+  $('legend').innerHTML=Object.entries(EV_TYPES).map(([k,c])=>'<span style="--c:'+c+'">'+k+'</span>').join('')+'<span style="--c:'+ANN_ON_CAL+'">กำหนดการ/ประกาศ</span>';
+  setAdminUI();
+  reload();
+}
+function reload(){
+  loading(true,'กำลังโหลดข้อมูล...');
+  api('getInitialData').then(d=>{DB=d;if(d.appName){$('appName').textContent=d.appName}renderAll();loading(false)})
+    .catch(e=>{loading(false);toast('โหลดข้อมูลไม่สำเร็จ: '+errMsg(e))});
+}
+function renderAll(){renderHome();renderDocs();renderSched();renderCal()}
+
+/* ================= ผู้ดูแล ================= */
+function setAdminUI(){
+  document.body.classList.toggle('admin',!!token);
+  $('adminBtn').classList.toggle('on',!!token);
+  $('adminBtn').textContent=token?'🔓 ผู้ดูแล (เมนู)':'🔒 ผู้ดูแลระบบ';
+}
+function toggleAdmin(){if(token){openM('mAdmin')}else{$('pass').value='';openM('mLogin');setTimeout(()=>$('pass').focus(),50)}}
+function doLogin(){
+  loading(true,'กำลังตรวจสอบ...');
+  api('login',$('pass').value).then(t=>{token=t;sessionStorageSet('hubToken',t);setAdminUI();renderAll();closeM('mLogin');loading(false);toast('เข้าสู่ระบบผู้ดูแลแล้ว')})
+    .catch(e=>{loading(false);toast(errMsg(e))});
+}
+function doLogout(){api('logout',token);token=null;sessionStorageSet('hubToken',null);setAdminUI();renderAll();closeM('mAdmin');toast('ออกจากระบบแล้ว')}
+function doChangePass(){
+  api('changePassword',token,$('newPass').value).then(()=>{$('newPass').value='';closeM('mAdmin');toast('เปลี่ยนรหัสผ่านเรียบร้อย')}).catch(handleErr);
+}
+function handleErr(e){loading(false);const m=errMsg(e);toast(m);if(m.includes('หมดเวลา')){token=null;sessionStorageSet('hubToken',null);setAdminUI();renderAll()}}
+
+/* ================= หน้าหลัก ================= */
+function upcomingItems(){
+  const t=iso(today0());
+  const a=DB.announcements.filter(x=>x.date>=t).map(x=>({kind:'ann',date:x.date,title:x.title,sub:[x.time,x.location].filter(Boolean).join(' • '),type:x.type,color:ANN_TYPES[x.type]||'#64748b',ref:x}));
+  const c=DB.calendar.filter(x=>(x.endDate||x.startDate)>=t).map(x=>({kind:'ev',date:x.startDate<t?t:x.startDate,title:x.title,sub:rangeTxt(x.startDate,x.endDate),type:x.type,color:EV_TYPES[x.type]||'#64748b',ref:x}));
+  return a.concat(c).sort((p,q)=>p.date.localeCompare(q.date));
+}
+function renderHome(){
+  const t=iso(today0()), ym=t.slice(0,7);
+  $('stFiles').textContent=DB.files.length;
+  $('stUp').textContent=DB.announcements.filter(x=>x.date>=t).length;
+  $('stMonth').textContent=DB.calendar.filter(x=>x.startDate.slice(0,7)<=ym&&(x.endDate||x.startDate).slice(0,7)>=ym).length+DB.announcements.filter(x=>x.date.slice(0,7)===ym).length;
+  const pins=DB.announcements.filter(x=>x.pinned==='true'||x.pinned==='TRUE');
+  $('pinned').innerHTML=pins.length?'<div class="list" style="margin-bottom:16px">'+pins.map(x=>annItem(x,true)).join('')+'</div>':'';
+  const up=upcomingItems().slice(0,6);
+  $('homeUpcoming').innerHTML=up.length?up.map(u=>{const d=pd(u.date);
+    return '<div class="item" style="cursor:pointer" onclick="'+(u.kind==='ann'?"viewAnn('"+u.ref.id+"')":"viewEvent('"+u.ref.id+"')")+'"><div class="datebox" style="background:'+u.color+'1a;color:'+u.color+'"><b>'+d.getDate()+'</b><small>'+TH_MS[d.getMonth()]+'</small></div><div class="body"><div class="t">'+esc(u.title)+'</div><div class="m">'+badge(u.type,u.color)+esc(u.sub)+'</div>'+countTxt(u.date)+'</div></div>'}).join('')
+    :'<div class="empty">ยังไม่มีกำหนดการที่จะมาถึง</div>';
+  const fs=[...DB.files].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,6);
+  $('homeFiles').innerHTML=fs.length?fs.map(f=>fileItem(f,true)).join(''):'<div class="empty">ยังไม่มีเอกสาร</div>';
+}
+
+/* ================= คลังเอกสาร ================= */
+function renderDocs(){
+  const counts={};DB.files.forEach(f=>counts[f.category]=(counts[f.category]||0)+1);
+  const cats=['ทั้งหมด',...DOC_CATS];
+  $('catChips').innerHTML=cats.map(c=>'<span class="chip'+(c===docCat?' on':'')+'" onclick="docCat=\''+c+'\';renderDocs()">'+c+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</span>').join('');
+  const q=$('qDocs').value.trim().toLowerCase(), s=$('sortDocs').value;
+  let list=DB.files.filter(f=>(docCat==='ทั้งหมด'||f.category===docCat)&&(!q||(f.name+' '+f.description+' '+f.uploader).toLowerCase().includes(q)));
+  list.sort((a,b)=>s==='az'?a.name.localeCompare(b.name,'th'):s==='old'?a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt));
+  $('docList').innerHTML=list.length?list.map(f=>fileItem(f)).join(''):'<div class="empty">ไม่พบเอกสาร</div>';
+}
+function fileItem(f,compact){
+  const meta=[f.category,fsize(f.size),f.uploader?'โดย '+f.uploader:'',thDT(f.createdAt)].filter(Boolean).join(' • ');
+  return '<div class="item"><div class="fi">'+ficon(f.mimeType,f.name)+'</div><div class="body"><div class="t">'+esc(f.name)+'</div>'+
+    (!compact&&f.description?'<div class="m" style="color:var(--ink)">'+esc(f.description)+'</div>':'')+
+    '<div class="m">'+esc(meta)+'</div></div><div class="acts">'+
+    '<a class="btn sm" href="'+esc(f.url)+'" target="_blank" rel="noopener">เปิด</a>'+
+    (f.fileId?'<a class="btn ghost sm" href="https://drive.google.com/uc?export=download&id='+esc(f.fileId)+'" target="_blank" rel="noopener">ดาวน์โหลด</a>':'')+
+    (!compact?'<button class="btn ghost sm admin-only" onclick="editFile(\''+f.id+'\')">แก้ไข</button><button class="btn red sm admin-only" onclick="delFile(\''+f.id+'\')">ลบ</button>':'')+
+    '</div></div>';
+}
+function setUpMode(m){upMode=m;$('upFileBox').style.display=m==='file'?'':'none';$('upLinkBox').style.display=m==='link'?'':'none';
+  $('segFile').className='btn'+(m==='file'?'':' ghost');$('segLink').className='btn'+(m==='link'?'':' ghost')}
+function openUpload(){
+  $('upTitle').textContent='＋ เพิ่มเอกสาร';$('upId').value='';$('upSeg').style.display='flex';
+  ['upFile','upUrl','upName','upDesc'].forEach(i=>$(i).value='');
+  $('upCat').value=docCat!=='ทั้งหมด'?docCat:DOC_CATS[0];
+  $('upProg').style.display='none';setUpMode('file');openM('mUpload');
+}
+function onPickFile(){const fs=$('upFile').files;if(fs.length===1&&!$('upName').value)$('upName').value=fs[0].name}
+function editFile(id){
+  const f=DB.files.find(x=>x.id===id);if(!f)return;
+  $('upTitle').textContent='✏️ แก้ไขข้อมูลเอกสาร';$('upId').value=id;$('upSeg').style.display='none';
+  $('upFileBox').style.display='none';$('upLinkBox').style.display='none';
+  $('upName').value=f.name;$('upCat').value=f.category;$('upDesc').value=f.description;$('upBy').value=f.uploader;
+  $('upProg').style.display='none';openM('mUpload');
+}
+function readB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(file)})}
+async function doUpload(){
+  const id=$('upId').value, base={category:$('upCat').value,description:$('upDesc').value.trim(),uploader:$('upBy').value.trim()};
+  try{
+    if(id){
+      if(!$('upName').value.trim())return toast('กรุณาใส่ชื่อเอกสาร');
+      loading(true,'กำลังบันทึก...');
+      await api('updateFileInfo',token,Object.assign({id,name:$('upName').value.trim()},base));
+    }else if(upMode==='link'){
+      const url=$('upUrl').value.trim();
+      if(!/^https?:\/\//.test(url))return toast('กรุณาใส่ลิงก์ที่ขึ้นต้นด้วย https://');
+      if(!$('upName').value.trim())return toast('กรุณาใส่ชื่อเอกสาร');
+      loading(true,'กำลังบันทึก...');
+      await api('uploadFile',token,Object.assign({name:$('upName').value.trim(),url},base));
+    }else{
+      const files=[...$('upFile').files];
+      if(!files.length)return toast('กรุณาเลือกไฟล์');
+      const big=files.find(f=>f.size>MAX_MB*1048576);
+      if(big)return toast('ไฟล์ "'+big.name+'" ใหญ่เกิน '+MAX_MB+' MB');
+      const bar=$('upProg');bar.style.display='block';
+      for(let i=0;i<files.length;i++){
+        loading(true,'กำลังอัปโหลด '+(i+1)+'/'+files.length+' ...');
+        bar.firstElementChild.style.width=(i/files.length*100)+'%';
+        const f=files[i];
+        const name=(files.length===1&&$('upName').value.trim())?$('upName').value.trim():f.name;
+        await api('uploadFile',token,Object.assign({name,mimeType:f.type||'application/octet-stream',base64:await readB64(f)},base));
+      }
+      bar.firstElementChild.style.width='100%';
+    }
+    closeM('mUpload');toast('บันทึกเอกสารเรียบร้อย');reload();
+  }catch(e){handleErr(e)}
+}
+function delFile(id){
+  const f=DB.files.find(x=>x.id===id);
+  confirmBox('ลบเอกสาร "'+(f?f.name:'')+'" ?','ไฟล์ใน Google Drive จะถูกย้ายไปถังขยะ (กู้คืนได้ภายใน 30 วัน)',()=>{
+    loading(true,'กำลังลบ...');api('deleteFile',token,id).then(()=>{toast('ลบแล้ว');reload()}).catch(handleErr)});
+}
+
+/* ================= กำหนดการ / ประกาศ ================= */
+function annItem(x,pinStyle){
+  const d=pd(x.date),c=ANN_TYPES[x.type]||'#64748b',past=x.date<iso(today0());
+  return '<div class="item'+(pinStyle?' pin':'')+(past&&!pinStyle?' past':'')+'"><div class="datebox" style="background:'+c+'1a;color:'+c+'"><b>'+(d?d.getDate():'-')+'</b><small>'+(d?TH_MS[d.getMonth()]+' '+String(d.getFullYear()+543).slice(2):'')+'</small></div>'+
+    '<div class="body" style="cursor:pointer" onclick="viewAnn(\''+x.id+'\')"><div class="t">'+(pinStyle?'📌 ':'')+esc(x.title)+'</div>'+
+    '<div class="m">'+badge(x.type,c)+esc([x.time?'🕐 '+x.time:'',x.location?'📍 '+x.location:''].filter(Boolean).join('   '))+'</div>'+
+    (x.detail?'<div class="m" style="color:var(--ink);white-space:pre-line">'+esc(x.detail.length>140?x.detail.slice(0,140)+'…':x.detail)+'</div>':'')+
+    countTxt(x.date)+'</div>'+
+    '<div class="acts"><button class="btn ghost sm admin-only" onclick="openAnn(\''+x.id+'\')">แก้ไข</button><button class="btn red sm admin-only" onclick="delAnn(\''+x.id+'\')">ลบ</button></div></div>';
+}
+function renderSched(){
+  const q=$('qAnn').value.trim().toLowerCase(),ty=$('fAnnType').value,tm=$('fAnnTime').value,t=iso(today0());
+  let list=DB.announcements.filter(x=>(!ty||x.type===ty)&&(!q||(x.title+' '+x.detail+' '+x.location).toLowerCase().includes(q))&&(tm==='all'||(tm==='up'?x.date>=t:x.date<t)));
+  list.sort((a,b)=>tm==='past'?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+  $('annList').innerHTML=list.length?list.map(x=>annItem(x)).join(''):'<div class="empty">ไม่มีกำหนดการ</div>';
+}
+function openAnn(id,date){
+  const x=id?DB.announcements.find(a=>a.id===id):null;
+  $('annTitle').textContent=x?'✏️ แก้ไขกำหนดการ':'＋ เพิ่มกำหนดการ';
+  $('anId').value=x?x.id:'';$('anTitle').value=x?x.title:'';$('anDate').value=x?x.date:(date||iso(today0()));
+  $('anTime').value=x?x.time:'';$('anLoc').value=x?x.location:'';$('anType').value=x?x.type:'ประชุม';
+  $('anDetail').value=x?x.detail:'';$('anPin').checked=x?(x.pinned==='true'||x.pinned==='TRUE'):false;
+  closeM('mView');openM('mAnn');
+}
+function doSaveAnn(){
+  const o={id:$('anId').value||undefined,title:$('anTitle').value.trim(),date:$('anDate').value,time:$('anTime').value.trim(),location:$('anLoc').value.trim(),type:$('anType').value,detail:$('anDetail').value.trim(),pinned:$('anPin').checked?'true':'false'};
+  if(!o.title||!o.date)return toast('กรุณาใส่หัวข้อและวันที่');
+  loading(true,'กำลังบันทึก...');
+  api('saveAnnouncement',token,o).then(()=>{closeM('mAnn');toast('บันทึกกำหนดการแล้ว');reload()}).catch(handleErr);
+}
+function delAnn(id){
+  const x=DB.announcements.find(a=>a.id===id);
+  confirmBox('ลบกำหนดการ "'+(x?x.title:'')+'" ?','',()=>{loading(true,'กำลังลบ...');api('deleteAnnouncement',token,id).then(()=>{closeM('mView');toast('ลบแล้ว');reload()}).catch(handleErr)});
+}
+function viewAnn(id){
+  const x=DB.announcements.find(a=>a.id===id);if(!x)return;const c=ANN_TYPES[x.type]||'#64748b';
+  $('viewBody').innerHTML=badge(x.type,c)+'<h3 style="margin:8px 0">'+esc(x.title)+'</h3>'+
+    '<div class="m">📅 วัน'+TH_DL[pd(x.date).getDay()]+'ที่ '+thDate(x.date,true)+' '+countTxt(x.date)+'</div>'+
+    (x.time?'<div class="m">🕐 '+esc(x.time)+'</div>':'')+(x.location?'<div class="m">📍 '+esc(x.location)+'</div>':'')+
+    (x.detail?'<p style="white-space:pre-line">'+esc(x.detail)+'</p>':'');
+  $('viewFoot').innerHTML=(token?'<button class="btn red" onclick="delAnn(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openAnn(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
+  openM('mView');
+}
+
+/* ================= ปฏิทินการศึกษา ================= */
+function itemsOn(ds){
+  const ev=DB.calendar.filter(x=>x.startDate<=ds&&(x.endDate||x.startDate)>=ds).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:rangeTxt(x.startDate,x.endDate),start:x.startDate}));
+  const an=DB.announcements.filter(x=>x.date===ds).map(x=>({k:'ann',id:x.id,title:x.title,color:ANN_ON_CAL,type:x.type,sub:[x.time,x.location].filter(Boolean).join(' • '),start:x.date}));
+  return ev.concat(an);
+}
+function renderCal(){
+  $('calTitle').textContent=TH_M[calM]+' '+(calY+543);
+  const first=new Date(calY,calM,1),start=new Date(first);start.setDate(1-first.getDay());
+  const t=iso(today0());
+  let h=TH_D.map((d,i)=>'<div class="dw'+(i===0?' sun':i===6?' sat':'')+'">'+d+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const ds=iso(d);
+    if(i>=35&&d.getMonth()!==calM)break;
+    const its=itemsOn(ds);
+    h+='<div class="d'+(d.getMonth()!==calM?' out':'')+(ds===t?' today':'')+(ds===selDate?' sel':'')+'" onclick="pickDay(\''+ds+'\')"><div class="n">'+d.getDate()+'</div>'+
+      its.slice(0,3).map(e=>'<div class="ev" style="background:'+e.color+'" title="'+esc(e.title)+'">'+esc(e.title)+'</div>').join('')+
+      (its.length>3?'<div class="more">+'+(its.length-3)+' รายการ</div>':'')+'</div>';
+  }
+  $('calGrid').innerHTML=h;
+  // list below
+  let items;
+  if(selDate){
+    items=itemsOn(selDate);
+    $('dayTitle').textContent='วัน'+TH_DL[pd(selDate).getDay()]+'ที่ '+thDate(selDate,true);
+    $('showMonthBtn').style.display='';
+  }else{
+    const ms=iso(new Date(calY,calM,1)),me=iso(new Date(calY,calM+1,0));
+    const ev=DB.calendar.filter(x=>x.startDate<=me&&(x.endDate||x.startDate)>=ms).map(x=>({k:'ev',id:x.id,title:x.title,color:EV_TYPES[x.type]||'#64748b',type:x.type,sub:rangeTxt(x.startDate,x.endDate),start:x.startDate}));
+    const an=DB.announcements.filter(x=>x.date>=ms&&x.date<=me).map(x=>({k:'ann',id:x.id,title:x.title,color:ANN_ON_CAL,type:x.type,sub:thDate(x.date,true)+(x.time?' • '+x.time:''),start:x.date}));
+    items=ev.concat(an).sort((a,b)=>a.start.localeCompare(b.start));
+    $('dayTitle').textContent='รายการในเดือน'+TH_M[calM]+' '+(calY+543);
+    $('showMonthBtn').style.display='none';
+  }
+  $('calList').innerHTML=(items.length?items.map(e=>{const d=pd(e.start);
+    return '<div class="item" style="cursor:pointer" onclick="'+(e.k==='ev'?"viewEvent('"+e.id+"')":"viewAnn('"+e.id+"')")+'"><div class="datebox" style="background:'+e.color+'1a;color:'+e.color+'"><b>'+d.getDate()+'</b><small>'+TH_MS[d.getMonth()]+'</small></div><div class="body"><div class="t">'+esc(e.title)+'</div><div class="m">'+badge(e.k==='ann'?'กำหนดการ: '+e.type:e.type,e.color)+esc(e.sub)+'</div></div></div>'}).join('')
+    :'<div class="empty">ไม่มีกิจกรรม</div>')+
+    (token&&selDate?'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" onclick="openEvent(null,\''+selDate+'\')">＋ กิจกรรมในปฏิทินวันนี้</button><button class="btn ghost" onclick="openAnn(null,\''+selDate+'\')">＋ กำหนดการวันนี้</button></div>':'');
+}
+function pickDay(ds){selDate=(selDate===ds)?null:ds;const d=pd(ds);if(d.getMonth()!==calM){calY=d.getFullYear();calM=d.getMonth()}renderCal()}
+function moveMonth(n){calM+=n;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}selDate=null;renderCal()}
+function goToday(){const t=new Date();calY=t.getFullYear();calM=t.getMonth();selDate=iso(today0());renderCal()}
+function openEvent(id,date){
+  const x=id?DB.calendar.find(a=>a.id===id):null;
+  $('evTitleH').textContent=x?'✏️ แก้ไขกิจกรรม':'＋ เพิ่มกิจกรรมในปฏิทิน';
+  $('evId').value=x?x.id:'';$('evTitle').value=x?x.title:'';
+  const d0=date||selDate||iso(today0());
+  $('evStart').value=x?x.startDate:d0;$('evEnd').value=x?(x.endDate||x.startDate):d0;
+  $('evType').value=x?x.type:'กิจกรรม';$('evDetail').value=x?x.detail:'';
+  closeM('mView');openM('mEvent');
+}
+function doSaveEvent(){
+  const o={id:$('evId').value||undefined,title:$('evTitle').value.trim(),startDate:$('evStart').value,endDate:$('evEnd').value||$('evStart').value,type:$('evType').value,detail:$('evDetail').value.trim()};
+  if(!o.title||!o.startDate)return toast('กรุณาใส่ชื่อกิจกรรมและวันเริ่ม');
+  if(o.endDate<o.startDate)return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  loading(true,'กำลังบันทึก...');
+  api('saveEvent',token,o).then(()=>{closeM('mEvent');toast('บันทึกกิจกรรมแล้ว');reload()}).catch(handleErr);
+}
+function viewEvent(id){
+  const x=DB.calendar.find(a=>a.id===id);if(!x)return;const c=EV_TYPES[x.type]||'#64748b';
+  $('viewBody').innerHTML=badge(x.type,c)+'<h3 style="margin:8px 0">'+esc(x.title)+'</h3><div class="m">📅 '+rangeTxt(x.startDate,x.endDate)+' '+countTxt(x.startDate)+'</div>'+(x.detail?'<p style="white-space:pre-line">'+esc(x.detail)+'</p>':'');
+  $('viewFoot').innerHTML=(token?'<button class="btn red" onclick="delEvent(\''+id+'\')">ลบ</button><button class="btn ghost" onclick="openEvent(\''+id+'\')">แก้ไข</button>':'')+'<button class="btn" onclick="closeM(\'mView\')">ปิด</button>';
+  openM('mView');
+}
+function delEvent(id){
+  const x=DB.calendar.find(a=>a.id===id);
+  confirmBox('ลบกิจกรรม "'+(x?x.title:'')+'" ?','',()=>{loading(true,'กำลังลบ...');api('deleteEvent',token,id).then(()=>{closeM('mView');toast('ลบแล้ว');reload()}).catch(handleErr)});
+}
+
+/* ================= กล่องยืนยัน ================= */
+function confirmBox(title,sub,ok){
+  $('viewBody').innerHTML='<h3>⚠️ '+esc(title)+'</h3>'+(sub?'<div class="m">'+esc(sub)+'</div>':'');
+  $('viewFoot').innerHTML='<button class="btn ghost" onclick="closeM(\'mView\')">ยกเลิก</button><button class="btn red" id="okBtn">ยืนยันลบ</button>';
+  $('okBtn').onclick=()=>{closeM('mView');ok()};
+  openM('mView');
+}
+
+/* ================= โหมดตัวอย่าง (เปิดไฟล์นี้ในเบราว์เซอร์โดยตรง) ================= */
+const Demo=(function(){
+  const t=today0(),off=n=>{const d=new Date(t);d.setDate(d.getDate()+n);return iso(d)};
+  const stamp=n=>off(n)+' 09:00:00';
+  const db={
+    files:[
+      {id:'f1',name:'คำสั่งแต่งตั้งคณะกรรมการดำเนินงานกีฬาสี.pdf',category:'คำสั่ง/ประกาศ',description:'คำสั่งโรงเรียนวัดเชิงท่า ภาคเรียนที่ 2',fileId:'',url:'#',mimeType:'application/pdf',size:'482133',uploader:'ฝ่ายบริหารทั่วไป',createdAt:stamp(-1)},
+      {id:'f2',name:'แบบฟอร์มบันทึกข้อความขออนุญาตไปราชการ.docx',category:'แบบฟอร์ม',description:'',fileId:'',url:'#',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',size:'38211',uploader:'ฝ่ายบุคคล',createdAt:stamp(-3)},
+      {id:'f3',name:'แผนปฏิบัติการประจำปี 2569',category:'แผนงาน/โครงการ',description:'ลิงก์ Google Docs',fileId:'',url:'#',mimeType:'link',size:'',uploader:'ฝ่ายงบประมาณ',createdAt:stamp(-6)},
+      {id:'f4',name:'แบบบันทึกคะแนน ป.4-6.xlsx',category:'แบบฟอร์ม',description:'',fileId:'',url:'#',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',size:'91022',uploader:'ฝ่ายวิชาการ',createdAt:stamp(-10)}
+    ],
+    announcements:[
+      {id:'a1',title:'ประชุมครูประจำเดือน',detail:'วาระ: สรุปผลกิจกรรมเดือนที่ผ่านมา / เตรียมงานกีฬาสี',date:off(2),time:'15.30 - 16.30 น.',location:'ห้องประชุมโรงเรียน',type:'ประชุม',pinned:'true',createdAt:stamp(-1)},
+      {id:'a2',title:'ส่งแผนการสอนภาคเรียนที่ 2',detail:'ส่งไฟล์ที่ฝ่ายวิชาการ',date:off(5),time:'ภายใน 16.30 น.',location:'',type:'ด่วน',pinned:'false',createdAt:stamp(-2)},
+      {id:'a3',title:'อบรม Coding สำหรับครู (ออนไลน์)',detail:'',date:off(9),time:'09.00 - 12.00 น.',location:'Google Meet',type:'อบรม/สัมมนา',pinned:'false',createdAt:stamp(-2)},
+      {id:'a4',title:'กิจกรรมหน้าเสาธง',detail:'',date:off(-4),time:'07.50 น.',location:'ลานหน้าเสาธง',type:'กิจกรรม',pinned:'false',createdAt:stamp(-8)}
+    ],
+    calendar:[
+      {id:'e1',title:'สอบกลางภาค ภาคเรียนที่ 2',startDate:off(6),endDate:off(8),type:'สอบ',detail:'',createdAt:stamp(-5)},
+      {id:'e2',title:'วันพ่อแห่งชาติ (หยุด)',startDate:off(-((t.getMonth()===11)?0:0))<iso(new Date(t.getFullYear(),11,5))?iso(new Date(t.getFullYear(),11,5)):iso(new Date(t.getFullYear()+1,11,5)),endDate:'',type:'วันหยุด',detail:'',createdAt:stamp(-5)},
+      {id:'e3',title:'กีฬาสีภายใน',startDate:off(12),endDate:off(13),type:'กิจกรรม',detail:'',createdAt:stamp(-5)},
+      {id:'e4',title:'ประชุมผู้ปกครอง',startDate:off(-2),endDate:'',type:'ประชุม',detail:'',createdAt:stamp(-5)}
+    ]
+  };
+  db.calendar.forEach(e=>{if(!e.endDate)e.endDate=e.startDate});
+  let tk=null;const ok=v=>new Promise(r=>setTimeout(()=>r(v),250));
+  const chk=x=>{if(x!==tk)throw new Error('หมดเวลาการเข้าสู่ระบบ กรุณาเข้าสู่ระบบผู้ดูแลอีกครั้ง')};
+  const save=(k,o)=>{if(o.id){const i=db[k].findIndex(x=>x.id===o.id);if(i>=0){db[k][i]=Object.assign(db[k][i],o);return ok(o)}}o.id='d'+Date.now();o.createdAt=iso(new Date())+' '+new Date().toTimeString().slice(0,8);db[k].push(o);return ok(o)};
+  const del=(k,id)=>{db[k]=db[k].filter(x=>x.id!==id);return ok(true)};
+  const wrap=f=>(...a)=>{try{return f(...a)}catch(e){return Promise.reject(e)}};
+  return{
+    getInitialData:()=>ok(JSON.parse(JSON.stringify(db))),
+    login:wrap(p=>{if(p!=='admin1234')throw new Error('รหัสผ่านไม่ถูกต้อง');tk='demo'+Date.now();return ok(tk)}),
+    logout:()=>{tk=null;return ok(true)},
+    changePassword:wrap(x=>{chk(x);return ok(true)}),
+    uploadFile:wrap((x,o)=>{chk(x);return save('files',{name:o.name,category:o.category,description:o.description,uploader:o.uploader,fileId:'',url:o.url||'#',mimeType:o.base64?o.mimeType:'link',size:o.base64?String(Math.round(o.base64.length*.75)):''})}),
+    updateFileInfo:wrap((x,o)=>{chk(x);return save('files',o)}),
+    deleteFile:wrap((x,id)=>{chk(x);return del('files',id)}),
+    saveAnnouncement:wrap((x,o)=>{chk(x);return save('announcements',o)}),
+    deleteAnnouncement:wrap((x,id)=>{chk(x);return del('announcements',id)}),
+    saveEvent:wrap((x,o)=>{chk(x);return save('calendar',o)}),
+    deleteEvent:wrap((x,id)=>{chk(x);return del('calendar',id)})
+  };
+})();
+if(!IS_GAS)token=null;
+init();
+</script>
+</body>
+</html>
