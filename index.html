@@ -227,6 +227,30 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 .btn-line{background:#06C755;color:#fff;text-decoration:none;text-align:center;border-radius:10px;padding:11px;font-family:'Prompt';font-size:15px;display:block}
 .btn-line:hover{background:#05b34c}
 .btn-line.off{background:#e2e8f0;color:#64748b;cursor:pointer}
+
+.subjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.subj{border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;background:linear-gradient(160deg,#f5f3ff,#fff);display:flex;gap:12px;align-items:flex-start;transition:transform .12s,box-shadow .12s}
+.subj:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(91,33,182,.12)}
+.subj .sic{font-size:30px;line-height:1}
+.subj .sn{font-weight:600;font-family:'Prompt';line-height:1.35}
+.subj .sm{color:var(--muted);font-size:13.5px;margin-top:4px}
+.subj .sc{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.subj .sc span{font-size:11.5px;background:#ede9fe;color:#5b21b6;border-radius:999px;padding:1px 8px}
+.subj.all{background:linear-gradient(160deg,#eff6ff,#fff)}
+.subj.none{background:#f8fafc}
+.subjhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.subjtitle{flex:1;min-width:200px}
+.subjtitle div{font-family:'Prompt';font-weight:600;font-size:19px;color:#5b21b6}
+.subjtitle small{color:var(--muted)}
+.dropzone{border:2px dashed #93c5fd;border-radius:12px;padding:18px;text-align:center;color:var(--pri);background:#eff6ff;cursor:pointer;margin-top:6px}
+.dropzone.over{background:#dbeafe}
+.picklist{max-height:200px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.pick{display:flex;align-items:center;gap:8px;font-size:13.5px;background:#f8fafc;border-radius:8px;padding:5px 8px}
+.pick .pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick .ps{color:var(--muted);font-size:12px}
+.pick button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:16px}
+.pick.ok{background:#dcfce7}.pick.err{background:#fee2e2}.pick.run{background:#fef9c3}
+@media(max-width:640px){.subjhead .btn{flex:1 1 auto}.subjgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -286,12 +310,23 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 
   <!-- DOCS -->
   <section id="docs">
-    <div class="card">
-      <div class="head"><h2>📁 คลังเอกสารแชร์</h2>
+    <!-- ระดับ 1: คลังรายวิชา -->
+    <div class="card" id="docHome">
+      <div class="head"><h2>📁 คลังเอกสารรายวิชา</h2>
         <button class="btn auth-only" onclick="openUpload()">＋ เพิ่มเอกสาร</button></div>
+      <div class="toolbar"><input id="qAll" placeholder="🔍 ค้นหาเอกสารจากทุกวิชา..." oninput="renderDocs()"></div>
+      <div id="subjGrid" class="subjgrid"></div>
+      <div class="list" id="allResults"></div>
+    </div>
+    <!-- ระดับ 2: ภายในวิชา -->
+    <div class="card" id="docSubjView" style="display:none">
+      <div class="subjhead">
+        <button class="btn ghost" onclick="openSubj(null)">← คลังรายวิชา</button>
+        <div class="subjtitle"><div id="subjName"></div><small id="subjMeta"></small></div>
+        <button class="btn auth-only" onclick="openUpload()">＋ เพิ่มไฟล์ในวิชานี้</button>
+      </div>
       <div class="toolbar">
-        <input id="qDocs" placeholder="🔍 ค้นหาชื่อเอกสาร หรือคำอธิบาย..." oninput="renderDocs()">
-        <select id="fSubj" onchange="renderDocs()"></select>
+        <input id="qDocs" placeholder="🔍 ค้นหาในวิชานี้..." oninput="renderDocs()">
         <select id="fCat" class="catsel" onchange="docCat=this.value;renderDocs()"></select>
         <select id="sortDocs" onchange="renderDocs()">
           <option value="new">ใหม่ล่าสุด</option><option value="old">เก่าสุด</option><option value="az">ชื่อ ก-ฮ</option>
@@ -507,7 +542,12 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
     <button class="btn" id="segFile" onclick="setUpMode('file')">📤 อัปโหลดไฟล์</button>
     <button class="btn ghost" id="segLink" onclick="setUpMode('link')">🔗 แนบลิงก์</button>
   </div>
-  <div id="upFileBox"><label>เลือกไฟล์ (สูงสุด 20 MB ต่อไฟล์ เลือกได้หลายไฟล์)</label><input type="file" id="upFile" multiple onchange="onPickFile()"></div>
+  <div id="upFileBox"><label>เลือกไฟล์ — ได้หลายไฟล์ไม่จำกัดจำนวน (ไฟล์ละไม่เกิน 20 MB)</label>
+    <input type="file" id="upFile" multiple onchange="onPickFile()" style="display:none">
+    <div class="dropzone" id="dropZone" onclick="$('upFile').click()">📤 แตะเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่<br><small>เลือกเพิ่มได้หลายรอบ</small></div>
+    <div class="m" id="pickSum" style="margin-top:6px;color:var(--muted);font-size:13.5px"></div>
+    <div class="picklist" id="pickList"></div>
+  </div>
   <div id="upLinkBox" style="display:none"><label>ลิงก์ (Google Docs/Sheets/Drive ฯลฯ)</label><input id="upUrl" placeholder="https://..."></div>
   <label>ชื่อเอกสาร</label><input id="upName" placeholder="ถ้าเลือกหลายไฟล์ จะใช้ชื่อไฟล์เดิม">
   <label>วิชา</label>
@@ -600,6 +640,8 @@ let USERS = [], LOGS = [];
 let token = store('hubToken');
 let ME = null; try{ ME = JSON.parse(store('hubUser')||'null') }catch(e){}
 let docCat = 'ทั้งหมด';
+let docSubj = null; // null = หน้าคลังรายวิชา, '__all' = ทุกเอกสาร, '__none' = ไม่ระบุวิชา
+let PICK = [];
 let calY, calM, selDate = null;
 let upMode = 'file';
 let otpCtx = {email:'',purpose:'verify'};
@@ -877,26 +919,51 @@ function renderHome(){
 }
 
 /* ================= คลังเอกสาร ================= */
+function subjFiles(sj){return DB.files.filter(f=>sj==='__all'?true:sj==='__none'?!f.subject:f.subject===sj)}
+function subjLabel(sj){return sj==='__all'?'📂 เอกสารทั้งหมด':sj==='__none'?'📄 ไม่ระบุวิชา':sj}
+function openSubj(sj){docSubj=sj;docCat='ทั้งหมด';$('qDocs').value='';renderDocs();window.scrollTo(0,0)}
 function renderDocs(){
-  const counts={};DB.files.forEach(f=>counts[f.category]=(counts[f.category]||0)+1);
-  const cats=['ทั้งหมด',...DOC_CATS];
-  $('fCat').innerHTML=cats.map(c=>'<option value="'+c+'"'+(c===docCat?' selected':'')+'>'+(c==='ทั้งหมด'?'📂 ทุกหมวด':c)+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</option>').join('');
-  $('catChips').innerHTML=cats.map(c=>'<span class="chip'+(c===docCat?' on':'')+'" onclick="docCat=\''+c+'\';renderDocs()">'+c+' ('+(c==='ทั้งหมด'?DB.files.length:(counts[c]||0))+')</span>').join('');
+  const inSubj=docSubj!==null;
+  $('docHome').style.display=inSubj?'none':'';
+  $('docSubjView').style.display=inSubj?'':'none';
+  if(!inSubj){
+    const q=$('qAll').value.trim().toLowerCase();
+    if(q){ // ค้นหาข้ามวิชา
+      $('subjGrid').style.display='none';
+      const r=DB.files.filter(f=>(f.name+' '+f.description+' '+f.uploader+' '+(f.subject||'')+' '+f.category).toLowerCase().includes(q)).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+      $('allResults').innerHTML='<div class="m" style="color:var(--muted)">พบ '+r.length+' เอกสาร</div>'+(r.length?r.map(f=>fileItem(f)).join(''):'<div class="empty">ไม่พบเอกสาร</div>');
+      return;
+    }
+    $('subjGrid').style.display='';$('allResults').innerHTML='';
+    const card=(sj,cls,ic)=>{const fs=subjFiles(sj);const last=fs.reduce((m,f)=>f.createdAt>m?f.createdAt:m,'');
+      const cc={};fs.forEach(f=>cc[f.category]=(cc[f.category]||0)+1);
+      const name=sj==='__all'?'เอกสารทั้งหมด':sj==='__none'?'ไม่ระบุวิชา':sj;
+      return '<div class="subj '+cls+'" onclick="openSubj(this.dataset.s)" data-s="'+esc(sj)+'"><div class="sic">'+ic+'</div><div style="min-width:0"><div class="sn">'+esc(name)+'</div>'+
+        '<div class="sm">'+fs.length+' ไฟล์'+(last?' • ล่าสุด '+thDate(last):'')+'</div>'+
+        (Object.keys(cc).length?'<div class="sc">'+Object.entries(cc).slice(0,4).map(([k,v])=>'<span>'+esc(k)+' '+v+'</span>').join('')+'</div>':'')+'</div></div>'};
+    const none=subjFiles('__none').length;
+    $('subjGrid').innerHTML=subjects().map(s=>card(s,'','📚')).join('')+(none?card('__none','none','📄'):'')+card('__all','all','📂');
+    return;
+  }
+  const base=subjFiles(docSubj);
+  $('subjName').textContent=subjLabel(docSubj);
+  $('subjMeta').textContent=base.length+' ไฟล์';
+  const counts={};base.forEach(f=>counts[f.category]=(counts[f.category]||0)+1);
+  const cats=['ทั้งหมด',...DOC_CATS.filter(c=>counts[c]),...Object.keys(counts).filter(c=>!DOC_CATS.includes(c))];
+  if(!cats.includes(docCat))docCat='ทั้งหมด';
+  $('fCat').innerHTML=cats.map(c=>'<option value="'+esc(c)+'"'+(c===docCat?' selected':'')+'>'+(c==='ทั้งหมด'?'📂 ทุกหมวด':esc(c))+' ('+(c==='ทั้งหมด'?base.length:(counts[c]||0))+')</option>').join('');
+  $('catChips').innerHTML=cats.map(c=>'<span class="chip'+(c===docCat?' on':'')+'" onclick="docCat=this.dataset.c;renderDocs()" data-c="'+esc(c)+'">'+esc(c)+' ('+(c==='ทั้งหมด'?base.length:(counts[c]||0))+')</span>').join('');
   const q=$('qDocs').value.trim().toLowerCase(), s=$('sortDocs').value;
-  const fs=$('fSubj'),cur=fs.value;
-  fs.innerHTML='<option value="">📚 ทุกวิชา</option>'+subjects().map(x=>'<option value="'+esc(x)+'">'+esc(x)+' ('+DB.files.filter(f=>f.subject===x).length+')</option>').join('')+'<option value="__none">ไม่ระบุวิชา</option>';
-  fs.value=cur;
-  const sj=fs.value;
-  let list=DB.files.filter(f=>(docCat==='ทั้งหมด'||f.category===docCat)&&(!sj||(sj==='__none'?!f.subject:f.subject===sj))&&(!q||(f.name+' '+f.description+' '+f.uploader+' '+(f.subject||'')).toLowerCase().includes(q)));
+  let list=base.filter(f=>(docCat==='ทั้งหมด'||f.category===docCat)&&(!q||(f.name+' '+f.description+' '+f.uploader).toLowerCase().includes(q)));
   list.sort((a,b)=>s==='az'?a.name.localeCompare(b.name,'th'):s==='old'?a.createdAt.localeCompare(b.createdAt):b.createdAt.localeCompare(a.createdAt));
-  $('docList').innerHTML=list.length?list.map(f=>fileItem(f)).join(''):'<div class="empty">ไม่พบเอกสาร</div>';
+  $('docList').innerHTML=list.length?list.map(f=>fileItem(f)).join(''):'<div class="empty">ยังไม่มีเอกสารในวิชานี้'+(ME?' — กด "＋ เพิ่มไฟล์ในวิชานี้"':'')+'</div>';
 }
 function trackOpen(kind,name){api('logView',token,kind,name).catch(()=>{})}
 function fileItem(f,compact){
   const meta=[f.category,fsize(f.size),f.uploader?'โดย '+f.uploader:'',thDT(f.createdAt)].filter(Boolean).join(' • ');
   const nm=esc(f.name).replace(/'/g,'&#39;');
   return '<div class="item"><div class="fi">'+ficon(f.mimeType,f.name)+'</div><div class="body"><div class="t">'+esc(f.name)+'</div>'+
-    (f.subject?'<div class="m">'+badge('📚 '+f.subject,'#7c3aed')+'</div>':'')+
+    (f.subject&&docSubj!==f.subject?'<div class="m">'+badge('📚 '+f.subject,'#7c3aed')+'</div>':'')+
     (!compact&&f.description?'<div class="m" style="color:var(--ink)">'+esc(f.description)+'</div>':'')+
     '<div class="m">'+esc(meta)+'</div></div><div class="acts">'+
     '<a class="btn sm" href="'+esc(f.url)+'" target="_blank" rel="noopener" onclick="trackOpen(\'open\',this.dataset.n)" data-n="'+esc(f.name)+'">เปิด</a>'+
@@ -917,10 +984,24 @@ function openUpload(){
   ['upFile','upUrl','upName','upDesc'].forEach(i=>$(i).value='');
   $('upBy').value=ME?ME.fullName:'';
   $('upCat').value=docCat!=='ทั้งหมด'?docCat:DOC_CATS[0];
-  fillSubj($('fSubj').value&&$('fSubj').value!=='__none'?$('fSubj').value:'');
+  fillSubj(docSubj&&docSubj!=='__all'&&docSubj!=='__none'?docSubj:'');
+  PICK=[];renderPicks();
   $('upProg').style.display='none';setUpMode('file');openM('mUpload');
 }
-function onPickFile(){const fs=$('upFile').files;if(fs.length===1&&!$('upName').value)$('upName').value=fs[0].name}
+function addPicks(list){[...list].forEach(f=>{if(!PICK.some(p=>p.file.name===f.name&&p.file.size===f.size))PICK.push({file:f,st:''})});renderPicks()}
+function onPickFile(){addPicks($('upFile').files);$('upFile').value=''}
+function removePick(i){PICK.splice(i,1);renderPicks()}
+function renderPicks(){
+  const tot=PICK.reduce((s,p)=>s+p.file.size,0);
+  $('pickSum').textContent=PICK.length?('เลือกแล้ว '+PICK.length+' ไฟล์ • รวม '+fsize(tot)+(PICK.length===1?'':' • จะใช้ชื่อไฟล์เดิมเป็นชื่อเอกสาร')):'';
+  $('pickList').innerHTML=PICK.map((p,i)=>'<div class="pick '+p.st+'"><span>'+ficon(p.file.type,p.file.name)+'</span><span class="pn">'+esc(p.file.name)+'</span><span class="ps">'+
+    (p.st==='ok'?'✅':p.st==='err'?'❌ '+esc(p.msg||''):p.st==='run'?'⏳':fsize(p.file.size))+'</span>'+(p.st?'':'<button onclick="removePick('+i+')" title="นำออก">✕</button>')+'</div>').join('');
+  $('upName').parentElement; $('upName').placeholder=PICK.length>1?'(หลายไฟล์: ใช้ชื่อไฟล์เดิม)':'ชื่อเอกสาร';
+}
+(function(){const z=$('dropZone');if(!z)return;
+  ['dragenter','dragover'].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.add('over')}));
+  ['dragleave','drop'].forEach(e=>z.addEventListener(e,ev=>{ev.preventDefault();z.classList.remove('over')}));
+  z.addEventListener('drop',ev=>addPicks(ev.dataTransfer.files));})();
 function editFile(id){
   const f=DB.files.find(x=>x.id===id);if(!f)return;
   $('upTitle').textContent='✏️ แก้ไขข้อมูลเอกสาร';$('upId').value=id;$('upSeg').style.display='none';
@@ -944,19 +1025,21 @@ async function doUpload(){
       loading(true,'กำลังบันทึก...');
       await api('uploadFile',token,Object.assign({name:$('upName').value.trim(),url},base));
     }else{
-      const files=[...$('upFile').files];
-      if(!files.length)return toast('กรุณาเลือกไฟล์');
-      const big=files.find(f=>f.size>MAX_MB*1048576);
-      if(big)return toast('ไฟล์ "'+big.name+'" ใหญ่เกิน '+MAX_MB+' MB');
+      const todo=PICK.filter(p=>p.st!=='ok');
+      if(!todo.length)return toast('กรุณาเลือกไฟล์');
+      const big=todo.find(p=>p.file.size>MAX_MB*1048576);
+      if(big)return toast('ไฟล์ "'+big.file.name+'" ใหญ่เกิน '+MAX_MB+' MB กรุณานำออกก่อน');
       const bar=$('upProg');bar.style.display='block';
-      for(let i=0;i<files.length;i++){
-        loading(true,'กำลังอัปโหลด '+(i+1)+'/'+files.length+' ...');
-        bar.firstElementChild.style.width=(i/files.length*100)+'%';
-        const f=files[i];
-        const name=(files.length===1&&$('upName').value.trim())?$('upName').value.trim():f.name;
-        await api('uploadFile',token,Object.assign({name,mimeType:f.type||'application/octet-stream',base64:await readB64(f)},base));
-      }
-      bar.firstElementChild.style.width='100%';
+      let done=0,fail=0,idx=0;const total=todo.length,single=PICK.length===1;
+      const upd=()=>{bar.firstElementChild.style.width=(done/total*100)+'%';loading(true,'กำลังอัปโหลด '+done+'/'+total+' ไฟล์...')};upd();
+      const worker=async()=>{while(idx<todo.length){const p=todo[idx++];p.st='run';renderPicks();
+        try{const name=(single&&$('upName').value.trim())?$('upName').value.trim():p.file.name;
+          await api('uploadFile',token,Object.assign({name,mimeType:p.file.type||'application/octet-stream',base64:await readB64(p.file)},base));p.st='ok'}
+        catch(e){p.st='err';p.msg=errMsg(e);fail++;if(errMsg(e).includes('หมดเวลา'))throw e}
+        done++;upd();renderPicks()}};
+      await Promise.all([worker(),worker(),worker()]); // อัปโหลดพร้อมกัน 3 ไฟล์
+      loading(false);
+      if(fail){toast('อัปโหลดสำเร็จ '+(total-fail)+' ไฟล์, ไม่สำเร็จ '+fail+' ไฟล์ — กดบันทึกอีกครั้งเพื่อลองใหม่');PICK.forEach(p=>{if(p.st==='err')p.st=''});renderPicks();reload();return}
     }
     closeM('mUpload');toast('บันทึกเอกสารเรียบร้อย');reload();
   }catch(e){handleErr(e)}
