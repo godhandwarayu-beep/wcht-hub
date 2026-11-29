@@ -251,6 +251,14 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 .pick button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:16px}
 .pick.ok{background:#dcfce7}.pick.err{background:#fee2e2}.pick.run{background:#fef9c3}
 @media(max-width:640px){.subjhead .btn{flex:1 1 auto}.subjgrid{grid-template-columns:1fr}}
+
+.stat.link{cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s,border-color .12s}
+.stat.link:hover,.stat.link:focus{transform:translateY(-2px);box-shadow:0 6px 18px rgba(29,78,216,.15);border-color:#93c5fd;outline:none}
+.stat.link:active{transform:scale(.98)}
+.stat .go{margin-left:auto;font-size:26px;color:#94a3b8;font-family:'Prompt';line-height:1}
+.homefile{cursor:pointer}
+.homefile:hover{border-color:#93c5fd;background:#f8fbff}
+@media(max-width:860px){.stat .go{position:absolute;top:6px;right:10px;font-size:20px}}
 </style>
 </head>
 <body>
@@ -291,18 +299,18 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}
   <!-- HOME -->
   <section id="home" class="show">
     <div class="grid g3" style="margin-bottom:16px">
-      <div class="card stat"><div class="ic" style="background:#dbeafe">📁</div><div><b id="stFiles">0</b><small>เอกสารในคลัง</small></div></div>
-      <div class="card stat"><div class="ic" style="background:#fef3c7">📢</div><div><b id="stUp">0</b><small>กำหนดการที่กำลังจะถึง</small></div></div>
-      <div class="card stat"><div class="ic" style="background:#dcfce7">📅</div><div><b id="stMonth">0</b><small>กิจกรรมในเดือนนี้</small></div></div>
+      <div class="card stat link" role="button" tabindex="0" onclick="goDocs()" title="ไปที่คลังเอกสาร"><div class="ic" style="background:#dbeafe">📁</div><div><b id="stFiles">0</b><small>เอกสารในคลัง</small></div><span class="go">›</span></div>
+      <div class="card stat link" role="button" tabindex="0" onclick="goSched()" title="ไปที่กำหนดการ"><div class="ic" style="background:#fef3c7">📢</div><div><b id="stUp">0</b><small>กำหนดการที่กำลังจะถึง</small></div><span class="go">›</span></div>
+      <div class="card stat link" role="button" tabindex="0" onclick="goCalMonth()" title="ไปที่ปฏิทินเดือนนี้"><div class="ic" style="background:#dcfce7">📅</div><div><b id="stMonth">0</b><small>กิจกรรมในเดือนนี้</small></div><span class="go">›</span></div>
     </div>
     <div id="pinned"></div>
     <div class="grid g2">
       <div class="card">
-        <div class="head"><h2>⏰ กำลังจะมาถึง</h2><button class="btn ghost sm" onclick="go('sched')">ดูทั้งหมด</button></div>
+        <div class="head"><h2>⏰ กำลังจะมาถึง</h2><button class="btn ghost sm" onclick="goCalMonth()">ดูทั้งหมด</button></div>
         <div class="list" id="homeUpcoming"></div>
       </div>
       <div class="card">
-        <div class="head"><h2>🆕 เอกสารล่าสุด</h2><button class="btn ghost sm" onclick="go('docs')">ดูทั้งหมด</button></div>
+        <div class="head"><h2>🆕 เอกสารล่าสุด</h2><button class="btn ghost sm" onclick="goDocs()">ดูทั้งหมด</button></div>
         <div class="list" id="homeFiles"></div>
       </div>
     </div>
@@ -736,6 +744,10 @@ function reload(){
     if(isAdmin())api('listUsers',token).then(u=>{USERS=u;updatePendingBadge()}).catch(()=>{});
   }).catch(e=>{loading(false);toast('โหลดข้อมูลไม่สำเร็จ: '+errMsg(e))});
 }
+function goDocs(sj){go('docs');openSubj(sj===undefined?null:sj)}
+function goSched(){$('fAnnTime').value='up';$('fAnnType').value='';$('qAnn').value='';go('sched');renderSched()}
+function goCalMonth(){const t=new Date();calY=t.getFullYear();calM=t.getMonth();selDate=null;go('cal');renderCal()}
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('link')){e.preventDefault();e.target.click()}});
 function renderAll(){renderHome();renderDocs();renderSched();renderCal();renderLine()}
 
 /* ================= เข้าสู่ระบบ / ลงทะเบียน / OTP ================= */
@@ -915,7 +927,7 @@ function renderHome(){
     return '<div class="item" style="cursor:pointer" onclick="'+(u.kind==='ann'?"viewAnn('"+u.ref.id+"')":"viewEvent('"+u.ref.id+"')")+'"><div class="datebox" style="background:'+u.color+'1a;color:'+u.color+'"><b>'+d.getDate()+'</b><small>'+TH_MS[d.getMonth()]+'</small></div><div class="body"><div class="t">'+esc(u.title)+'</div><div class="m">'+badge(u.type,u.color)+esc(u.sub)+'</div>'+countTxt(u.date)+'</div></div>'}).join('')
     :'<div class="empty">ยังไม่มีกำหนดการที่จะมาถึง</div>';
   const fs=[...DB.files].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,6);
-  $('homeFiles').innerHTML=fs.length?fs.map(f=>fileItem(f,true)).join(''):'<div class="empty">ยังไม่มีเอกสาร</div>';
+  $('homeFiles').innerHTML=fs.length?fs.map(f=>fileItem(f,true).replace('<div class="item">','<div class="item homefile" data-s="'+esc(f.subject||'__none')+'" onclick="if(!event.target.closest(\'a,button\'))goDocs(this.dataset.s)" title="ไปที่คลังของวิชานี้">')).join(''):'<div class="empty">ยังไม่มีเอกสาร</div>';
 }
 
 /* ================= คลังเอกสาร ================= */
